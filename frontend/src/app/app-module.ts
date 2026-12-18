@@ -21,6 +21,7 @@ import { routes } from './app-routes';
 import { Header } from './components/header/header';
 import { Sidebar } from './components/sidebar/sidebar';
 import { ServiceWorkerModule } from '@angular/service-worker';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 
 @NgModule({
   declarations: [
@@ -36,7 +37,7 @@ import { ServiceWorkerModule } from '@angular/service-worker';
     QuickSale,
     Reports,
     Header,
-    Sidebar,
+    Sidebar,    
   ],
   imports: [
     BrowserModule,
@@ -48,7 +49,8 @@ import { ServiceWorkerModule } from '@angular/service-worker';
       // Register the ServiceWorker as soon as the application is stable
       // or after 30 seconds (whichever comes first).
       registrationStrategy: 'registerWhenStable:30000'
-    })   
+    }),
+    DragDropModule,   
   ],
   providers: [
     provideBrowserGlobalErrorListeners(),

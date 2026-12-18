@@ -1,7 +1,9 @@
 const { google } = require("googleapis");
 
+// Allow Home Gig to access both application-created
+// and manually created Google spreadsheets.
 const GOOGLE_SHEETS_SCOPE =
-  "https://www.googleapis.com/auth/drive.file";
+  "https://www.googleapis.com/auth/spreadsheets";
 
 const createOAuth2Client = () => {
   const requiredVariables = [

@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CustomerService } from '../../services/customer.service';
@@ -20,6 +20,23 @@ export class Customers implements OnInit, OnDestroy {
   isLoading = false;
   searchQuery = '';
   private readonly subscriptions = new Subscription();
+  // Scroll to the inline form when it becomes visible.
+  @ViewChild('inlineDetails')
+  set inlineDetails(section: ElementRef<HTMLElement> | undefined) {
+    if (section) {
+      requestAnimationFrame(() => {
+        if (
+          section.nativeElement.isConnected &&
+          section.nativeElement.getClientRects().length > 0
+        ) {
+          section.nativeElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }
+      });
+    }
+  }
 
   constructor(
     private customerService: CustomerService,

@@ -31,7 +31,8 @@ const loginUser = async (req, res) => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
-        businessName: user.businessName,
+        businessName: user.businessName,       
+        timeZone: user.timeZone,
         role: user.role
       }
     });
@@ -48,6 +49,7 @@ const getMe = async (req, res) => {
       firstName: req.user.firstName,
       lastName: req.user.lastName,
       businessName: req.user.businessName,
+      timeZone: req.user.timeZone,
       role: req.user.role
     }
   });

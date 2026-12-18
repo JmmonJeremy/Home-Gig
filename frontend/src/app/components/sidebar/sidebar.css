@@ -379,9 +379,16 @@
     line-height: 1;
   }
 
-  .sidebar-nav-mobile a:hover,
-  .sidebar-nav-mobile a.active,
-  .sidebar-mobile-menu-btn:hover,
+  /* Apply hover highlighting only on devices with mouse-like input. */
+  @media (hover: hover) and (pointer: fine) {
+    .sidebar-nav-mobile a:hover,
+    .sidebar-mobile-menu-btn:hover {
+      color: #0d6efd;
+    }
+  }
+
+  .sidebar-nav-mobile a.active, 
+  .sidebar-mobile-menu-btn.active, 
   .sidebar-mobile-menu-btn.show {
     color: #0d6efd;
   }

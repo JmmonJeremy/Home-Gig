@@ -1,29 +1,452 @@
-<div class="quick-sale-page container-fluid ps-0 ps-md-5">
-  <h1 class="h3 fw-bold mb-3 d-none d-md-block">
-    {{ showHistory ? 'QUICK SALES' : 'QUICK SALE' }}
-  </h1>
+<!-- Individual transactions within a grouped history entry -->
+<ng-template #transactionPicker let-sale>
+  <!-- Shared transaction selection checkbox. -->
+  <ng-template #historyTransactionCheckbox let-transaction>
+    <input
+      type="checkbox"
+      class="form-check-input mt-0 flex-shrink-0"
+      [checked]="selectedHistoryTransactionIds.has(transaction._id)"
+      (change)="toggleHistoryTransactionSelection(
+        transaction._id,
+        $any($event.target).checked
+      )"
+      [disabled]="isSubmitting || newHistoryTransaction !== null"
+      [attr.aria-label]="'Select Quick Sale ' + transaction.orderNumber"
+    />
+  </ng-template>
+  <!-- Shared transaction expansion controls. -->
+  <ng-template #transactionExpansionActions>
+    <div class="d-flex justify-content-between flex-nowrap gap-2">
 
-  <h1 class="h5 fw-bold mb-3 d-md-none">
-    {{ showHistory ? 'Quick Sales' : 'Quick Sale' }}
-  </h1>
+      <button
+        type="button"
+        class="btn btn-sm quick-sale-expansion-btn"
+        [class.btn-secondary]="allHistoryTransactionsCollapsed"
+        [class.btn-outline-secondary]="!allHistoryTransactionsCollapsed"
+        (click)="collapseAllHistoryTransactions()"
+      >
+        <i class="bi bi-chevron-bar-up me-1" aria-hidden="true"></i>
+        Collapse All
+      </button>
 
-  @if (errorMessage) {
-    <p class="text-danger fw-bold mb-3" role="alert">
-      {{ errorMessage }}
-    </p>
-  }
+      <button
+        type="button"
+        class="btn btn-sm quick-sale-expansion-btn"
+        [class.btn-secondary]="allHistoryTransactionsExpanded(sale)"
+        [class.btn-outline-secondary]="!allHistoryTransactionsExpanded(sale)"
+        (click)="expandAllHistoryTransactions(sale)"
+      >
+        <i class="bi bi-chevron-bar-down me-1" aria-hidden="true"></i>
+        Expand All
+      </button>
 
-  @if (successMessage) {
-    <p class="text-success fw-bold mb-3" role="status">
-      <i class="bi bi-check-circle-fill me-2"></i>
-      {{ successMessage }}
-    </p>
-  }
-  @if (!showHistory) {
-    <form (ngSubmit)="onSubmit()">
-      <div class="card shadow-sm">
+    </div>
+  </ng-template>
+  <div #historyTransactionPicker class="border rounded bg-light mt-2 mb-2 quick-sale-transaction-picker">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+      <span class="fw-bold">Select Quick Sale to Edit</span>
+
+      <button
+        type="button"
+        class="btn btn-link text-secondary text-decoration-none p-0"
+        [disabled]="isSubmitting"
+        (click)=closeHistoryTransactionPicker()
+        aria-label="Close transaction selection"
+      >
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <div class="quick-sale-transaction-wide">
+      <table class="table table-sm align-middle mb-0 quick-sale-table">
+        <thead>
+          <tr>
+            <th>Selected</th>
+            <th>Sale #</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Amount</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (transaction of sale.transactions; track transaction._id) {
+            <tr>
+              <td>
+                <ng-container
+                  [ngTemplateOutlet]="historyTransactionCheckbox"
+                  [ngTemplateOutletContext]="{ $implicit: transaction }"
+                ></ng-container>
+              </td>
+              <td>{{ transaction.orderNumber }}</td>
+              <td>{{ transaction.quantity }}</td>
+              <td>{{ transaction.unitPrice | currency }}</td>
+              <td>{{ transaction.lineTotal | currency }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="btn btn-link p-0"
+                  [disabled]="isSubmitting"
+                  (click)="openQuickSaleEdit(transaction._id)"
+                >
+                  Edit
+                </button>
+              </td>
+            </tr>
+          }
+          @if (newHistoryTransaction; as transactionDraft) {
+            <tr class="table-light">
+              <td></td>
+              <td class="text-muted fst-italic">
+                New
+              </td>
+              <td>
+                <input
+                  type="number"
+                  class="form-control form-control-sm"
+                  min="1"
+                  step="1"
+                  aria-label="Quantity sold"
+                  [(ngModel)]="transactionDraft.quantity"
+                  [disabled]="isSubmitting"
+                />
+              </td>
+              <td>
+                <div class="input-group input-group-sm">
+                  <span class="input-group-text">$</span>
+
+                  <input
+                    type="number"
+                    class="form-control"
+                    min="0"
+                    step="0.01"
+                    aria-label="Unit price"
+                    [(ngModel)]="transactionDraft.unitPrice"
+                    [disabled]="isSubmitting"
+                  />
+                </div>
+              </td>
+              <td class="fw-semibold">
+                {{ newHistoryTransactionTotal | currency }}
+              </td>
+              <td>
+                <div class="d-flex flex-wrap gap-2">
+
+                  <button
+                    type="button"
+                    class="btn btn-success btn-sm flex-grow-1"
+                    (click)="saveHistoryTransaction(sale)"
+                    [disabled]="isSubmitting || !canSaveHistoryTransaction"
+                  >
+                    {{ isSubmitting ? 'Saving...' : 'Save' }}
+                  </button>
+
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm flex-grow-1"
+                    (click)="cancelHistoryTransaction()"
+                    [disabled]="isSubmitting"
+                  >
+                    Cancel
+                  </button>
+
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <!-- Compact collapsible transaction layout. -->
+    <div class="quick-sale-transaction-stacked">
+      <div class="mb-3">
+        <ng-container
+          [ngTemplateOutlet]="transactionExpansionActions"
+        ></ng-container>
+      </div>
+      <!-- Transaction column headings -->
+      <div class="d-flex justify-content-between fw-bold border-bottom pb-2">
+        <span>Selected / Sale #</span>
+        <span>Actions</span>
+      </div>
+
+      @for (transaction of sale.transactions; track transaction._id) {
+
+        <div class="border-bottom py-2">
+
+          <!-- Always-visible transaction header -->
+          <div class="d-flex justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+
+              <ng-container
+                [ngTemplateOutlet]="historyTransactionCheckbox"
+                [ngTemplateOutletContext]="{ $implicit: transaction }"
+              ></ng-container>
+              <button
+                type="button"
+                class="btn btn-link text-dark text-decoration-none p-0 d-flex align-items-center gap-2"
+                (click)="toggleHistoryTransaction(transaction._id)"
+                [attr.aria-expanded]="expandedHistoryTransactionIds.has(transaction._id)"
+                [attr.aria-label]="'Toggle details for Quick Sale ' + transaction.orderNumber"
+              >
+                <i
+                  class="bi"
+                  [class.bi-chevron-down]="!expandedHistoryTransactionIds.has(transaction._id)"
+                  [class.bi-chevron-up]="expandedHistoryTransactionIds.has(transaction._id)"
+                  aria-hidden="true"
+                ></i>
+
+                <span>{{ transaction.orderNumber }}</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-link p-0"
+              (click)="openQuickSaleEdit(transaction._id)"
+              [disabled]="isSubmitting"
+            >
+              Edit
+            </button>
+
+          </div>
+
+          <!-- Expandable transaction details -->
+          @if (expandedHistoryTransactionIds.has(transaction._id)) {
+
+            <div class="ps-3 pt-2">
+
+              <div class="d-flex justify-content-between gap-2 mb-2">
+                <span class="text-muted">Qty:</span>
+                <span class="fw-semibold">
+                  {{ transaction.quantity }}
+                </span>
+              </div>
+
+              <div class="d-flex justify-content-between gap-2 mb-2">
+                <span class="text-muted">Unit Price:</span>
+                <span class="fw-semibold">
+                  {{ transaction.unitPrice | currency }}
+                </span>
+              </div>
+
+              <div class="d-flex justify-content-between gap-2">
+                <span class="text-muted">Amount:</span>
+                <span class="fw-semibold">
+                  {{ transaction.lineTotal | currency }}
+                </span>
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+      <!-- New transaction entry -->
+      @if (newHistoryTransaction; as transactionDraft) {
+
+        <div class="border-bottom py-2">
+
+          <!-- Always-visible new transaction header -->
+          <div class="d-flex justify-content-between align-items-center gap-2">
+
+            <button
+              type="button"
+              class="btn btn-link text-dark text-decoration-none p-0 d-flex align-items-center gap-2"
+              (click)="newHistoryTransactionExpanded = !newHistoryTransactionExpanded"
+              [attr.aria-expanded]="newHistoryTransactionExpanded"
+              aria-label="Toggle new Quick Sale details"
+            >
+              <i
+                class="bi"
+                [class.bi-chevron-down]="!newHistoryTransactionExpanded"
+                [class.bi-chevron-up]="newHistoryTransactionExpanded"
+                aria-hidden="true"
+              ></i>
+
+              <span class="fst-italic">New</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-success btn-sm"
+              (click)="saveHistoryTransaction(sale)"
+              [disabled]="isSubmitting || !canSaveHistoryTransaction"
+            >
+              {{ isSubmitting ? 'Saving...' : 'Save' }}
+            </button>
+
+          </div>
+
+          <!-- Expandable new transaction fields -->
+          @if (newHistoryTransactionExpanded) {
+
+            <div class="ps-3 pt-2">
+
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <span class="text-muted">Qty:</span>
+
+                <input
+                  type="number"
+                  class="form-control form-control-sm w-50"
+                  min="1"
+                  step="1"
+                  aria-label="Quantity sold"
+                  [(ngModel)]="transactionDraft.quantity"
+                  [disabled]="isSubmitting"
+                />
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <span class="text-muted">Unit Price:</span>
+
+                <div class="input-group input-group-sm w-50">
+                  <span class="input-group-text">$</span>
+
+                  <input
+                    type="number"
+                    class="form-control"
+                    min="0"
+                    step="0.01"
+                    aria-label="Unit price"
+                    [(ngModel)]="transactionDraft.unitPrice"
+                    [disabled]="isSubmitting"
+                  />
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between gap-2">
+                <span class="text-muted">Amount:</span>
+                <span class="fw-semibold">
+                  {{ newHistoryTransactionTotal | currency }}
+                </span>
+              </div>
+
+            </div>
+
+          }
+
+        </div>
+
+      }
+    </div>
+    <div class="d-flex justify-content-between align-items-center mt-2 flex-nowrap gap-2 quick-sale-transaction-actions">
+
+      <button
+        type="button"
+        class="btn btn-link p-0 text-decoration-none"
+        (click)="addHistoryTransaction(sale)"
+        [disabled]="isSubmitting || isLoadingProducts || newHistoryTransaction !== null"
+      >
+        <span class="quick-sale-transaction-action-symbol fw-bold text-dark me-1">+</span>
+        <span class="text-decoration-underline">Add Quick Sale</span>
+      </button>
+      @if (newHistoryTransaction) {
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm quick-sale-transaction-compact-cancel"
+          (click)="cancelHistoryTransaction()"
+          [disabled]="isSubmitting"
+        >
+          Cancel
+        </button>
+      }
+      @else {
+        <button
+          type="button"
+          class="btn btn-link text-danger p-0 text-decoration-none"
+          (click)="deleteSelectedHistoryTransactions(sale)"
+          [disabled]="isSubmitting || selectedHistoryTransactionIds.size === 0"
+        >
+          <span class="quick-sale-transaction-action-symbol fw-bold text-dark me-1">−</span>
+          <span class="text-decoration-underline">Delete Selected</span>
+        </button>
+      }
+    </div>
+    <div class="quick-sale-transaction-stacked mt-3">
+      <ng-container
+        [ngTemplateOutlet]="transactionExpansionActions"
+      ></ng-container>
+    </div>
+    @if (historyTransactionError) {
+      <p class="text-danger fw-semibold mt-2 mb-0" role="alert">
+        {{ historyTransactionError }}
+      </p>
+    }
+
+    @if (historyTransactionSuccess) {
+      <p class="text-success fw-semibold mt-2 mb-0" role="status">
+        {{ historyTransactionSuccess }}
+      </p>
+    }
+  </div>
+</ng-template>
+
+<!-- Shared dedicated and inline Quick Sale form -->
+<ng-template #quickSaleForm let-inline="inline">
+    @if (isEditMode && !editLoaded) {
+    @if (isLoadingEdit) {
+      <p class="text-muted" role="status">
+        Loading Quick Sale...
+      </p>
+    }
+
+    <button
+      type="button"
+      class="btn btn-secondary"
+      (click)="cancelQuickSale()"
+    >
+      Cancel
+    </button>
+  } @else {
+
+    <form (ngSubmit)="onSubmit()" [class.card]="inline" [class.shadow-sm]="inline">
+      <div [class.card]="!inline" [class.shadow-sm]="!inline">
         <div class="card-body">
+          @if (inline) {
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+              <button
+                type="button"
+                class="btn btn-link p-0 m-0 d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none"
+                (click)="openDedicatedQuickSaleForm()"
+                [disabled]="isSubmitting"
+              >
+                Use Dedicated Form Page
+                <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+              </button>
 
+              <button
+                type="button"
+                class="btn btn-link p-0 m-0 text-secondary text-decoration-none d-inline-flex align-items-center gap-1"
+                (click)="cancelQuickSale()"
+                [disabled]="isSubmitting"
+              >
+                Close
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
+          @if (!inline) {
+            <div class="d-none d-md-flex mb-3">
+              <button
+                type="button"
+                class="btn btn-link p-0 d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none"
+                (click)="openInlineQuickSaleForm()"
+                [disabled]="isSubmitting"
+              >
+                Use Inline Form
+                <i class="bi bi-arrow-down-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
+          @if (isEditMode && editLoaded) {
+            <p class="text-muted fw-semibold mb-3">
+              Quick Sale #{{ editingOrderNumber }}
+            </p>
+          }
           <!-- Date Purchased -->
           <div class="mb-3">
             <label for="datePurchased" class="form-label text-muted">
@@ -36,6 +459,8 @@
               type="date"
               class="form-control"
               [(ngModel)]="quickSale.datePurchased"
+              [max]="getTodayInputValue()"
+              [disabled]="isLoadingBusinessTimeZone || !businessTimeZone"
               required
             />
           </div>
@@ -61,7 +486,7 @@
                   : 'Select a product' }}
               </option>
 
-              @for (product of products; track product._id) {
+              @for (product of selectableProducts; track product._id) {
                 <option [value]="product._id">
                   {{ product.name }}
                 </option>
@@ -116,60 +541,145 @@
               {{ totalReceived | currency }}
             </span>
           </div>
+          @if (!inline) {
+            <div class="d-none d-md-flex justify-content-end mt-3">
+              <button
+                type="button"
+                class="btn btn-link p-0 d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none"
+                (click)="openInlineQuickSaleForm()"
+                [disabled]="isSubmitting"
+              >
+                Use Inline Form
+                <i class="bi bi-arrow-down-right" aria-hidden="true"></i>
+              </button>
+            </div>
+          }
 
         </div>
       </div>
 
-      <!-- Quick Sale Actions -->
-      <div class="mt-4 d-flex flex-column flex-md-row gap-2">
-
+      <!-- Quick Sale Form Actions -->
+      <div class="d-flex flex-column flex-md-row flex-wrap gap-2"
+          [class.mt-4]="!inline"
+          [class.mt-2]="inline"
+          [class.mx-3]="inline"
+          [class.mb-3]="inline">
         <button
           type="submit"
-          class="btn hg-save"
-          [disabled]="isSubmitting || isLoadingProducts"
+          class="btn btn-success"
+          [disabled]="isSubmitting || isLoadingProducts || isLoadingBusinessTimeZone || !businessTimeZone"
         >
           {{ isSubmitting ? 'Saving...' : 'Save Quick Sale' }}
         </button>
-
+        @if (isEditMode && editLoaded) {
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="deleteSelectedQuickSale()"
+            [disabled]="isSubmitting"
+          >
+            Delete Quick Sale
+          </button>
+        }
         <button
           type="button"
-          class="btn quick-sale-filled-btn"
-          (click)="showPastQuickSales()"
+          class="btn btn-secondary"
+          (click)="cancelQuickSale()"
+          [disabled]="isSubmitting"
         >
-          View Quick Sales
+          Cancel
         </button>
-
-        <button
-          type="button"
-          class="btn hg-export"          
-          (click)="exportSpreadsheet()"          
-        >
-          Export Spreadsheet
-        </button>
-
+        @if (inline) {
+          <button
+            type="button"
+            class="btn btn-link p-0 m-0 ms-md-auto align-self-md-end d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none"
+            (click)="openDedicatedQuickSaleForm()"
+            [disabled]="isSubmitting"
+          >
+            Use Dedicated Form Page
+            <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+          </button>
+        }
       </div>
     </form>
+  }
+</ng-template>
 
-} @else {
+<div class="quick-sale-page container-fluid ps-0 ps-md-5" [class.quick-sale-form-page]="!showHistory">
+  <h1 class="h3 fw-bold mb-3 d-none d-md-block">
+    {{ showHistory ? 'QUICK SALES' : isEditMode ? 'EDIT QUICK SALE' : 'QUICK SALE' }}
+  </h1>
 
-  <!-- Past Quick Sales View -->
-  <div class="quick-sale-history">
+  <h1 class="h5 fw-bold mb-3 d-md-none">
+    {{ showHistory ? 'Quick Sales' : isEditMode ? 'Edit Quick Sale' : 'Quick Sale' }}
+  </h1>
 
-    <!-- Current Month Button -->
-    <div class="d-flex justify-content-end mb-4">
+  @if (errorMessage) {
+    <p class="text-danger fw-bold mb-3" role="alert">
+      {{ errorMessage }}
+    </p>
+  }
+
+  @if (successMessage) {
+    <p class="text-success fw-bold mb-3" role="status">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      {{ successMessage }}
+    </p>
+  }
+  @if (!showHistory) {
+    <!-- Quick Sale Navigation Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
 
       <button
         type="button"
-        class="btn quick-sale-current-month-btn"
-        [class.quick-sale-current-month-changed]="!isCurrentMonthSelected"
-        (click)="resetHistoryToCurrentMonth()"
-        [disabled]="isLoadingHistory"
+        class="btn hg-quick-sale"
+        (click)="showPastQuickSales()"
       >
-        <i class="bi bi-calendar3 me-2"></i>
-        Current Month
+        View Quick Sales
+      </button>
+
+      <button
+        type="button"
+        class="btn hg-export d-none d-md-inline-block"
+        (click)="exportSpreadsheet()"
+      >
+        Export Spreadsheet
       </button>
 
     </div>
+
+    <ng-container
+      [ngTemplateOutlet]="quickSaleForm"
+      [ngTemplateOutletContext]="{ inline: false }"
+    ></ng-container>
+
+} @else {
+
+<!-- Past Quick Sales View -->
+<div class="quick-sale-history">
+
+  <!-- Quick Sales Navigation Actions -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+
+    <button
+      type="button"
+      class="btn hg-quick-sale"
+      (click)="showNewQuickSale()"
+      [disabled]="isSubmitting"
+    >
+      Add Quick Sale
+    </button>
+
+    <button
+      type="button"
+      class="btn hg-export d-none d-md-inline-block"
+      (click)="exportSpreadsheet()"
+      [disabled]="isLoadingHistory || !appliedHistoryStartDate || !appliedHistoryEndDate"
+    >
+      Export Spreadsheet
+    </button>
+
+  </div>
 
     @if (historyErrorMessage) {
       <p class="text-danger fw-bold mb-3" role="alert">
@@ -178,7 +688,7 @@
     }
 
     <!-- Date Range Selection -->
-    <div class="card shadow-sm mb-4">
+    <div class="card shadow-sm mb-4 quick-sale-date-range-card">
       <div class="card-body">
 
         <div class="row g-3">
@@ -194,6 +704,7 @@
               type="date"
               class="form-control"
               [(ngModel)]="historyStartDate"
+              [max]="getTodayInputValue()"
             />
           </div>
 
@@ -208,30 +719,59 @@
               type="date"
               class="form-control"
               [(ngModel)]="historyEndDate"
+              [max]="getTodayInputValue()"
             />
           </div>
 
         </div>
 
-        @if (hasUnappliedHistoryDateChanges && !isLoadingHistory) {
-          <div class="d-flex justify-content-start mt-3">
+        <!-- Date Range Actions -->
+        <div class="row g-2 align-items-center mt-3">
+
+          <!-- Apply Date Range - left aligned -->
+          <div class="col-12 col-md-4 text-center text-md-start">
+
+            @if (hasUnappliedHistoryDateChanges && !isLoadingHistory) {
+              <button
+                type="button"
+                class="btn btn-success quick-sale-date-range-btn"
+                [disabled]="isSubmitting"
+                (click)="loadQuickSaleHistory()"
+              >
+                Apply Date Range
+              </button>
+            }
+
+          </div>
+
+          <!-- Current Month - centered within the card -->
+          <div class="col-12 col-md-4 text-center">
 
             <button
               type="button"
-              class="btn btn-success"
-              (click)="loadQuickSaleHistory()"
+              class="btn quick-sale-current-month-btn quick-sale-date-range-btn d-inline-flex align-items-center justify-content-center gap-2"
+              [class.quick-sale-current-month-changed]="!isCurrentMonthSelected"
+              (click)="resetHistoryToCurrentMonth()"
+              [disabled]="isLoadingHistory || isSubmitting || isCurrentMonthSelected"
             >
-              Apply Date Range
-            </button>
+              <i class="bi bi-calendar3 flex-shrink-0"></i>
+              <span>
+                {{ isCurrentMonthSelected ? 'Current Month' : 'Use Current Month' }}
+              </span>
+          </button>
 
           </div>
-        }
+
+          <!-- Empty column to maintain centered alignment -->
+          <div class="col-md-4 d-none d-md-block"></div>
+
+        </div>
 
       </div>
     </div>
 
     <!-- Quick Sale Totals -->
-    <div class="quick-sale-totals d-flex gap-3 mb-4">
+    <div class="quick-sale-totals gap-3 mb-4">
 
       <!-- Yearly Total -->
       <div class="quick-sale-total-block quick-sale-yearly-total">
@@ -293,8 +833,22 @@
 
     </div>
 
-    <!-- Quick Sales History -->
-    <div class="card shadow-sm mb-4">
+    <ng-template #historyInlineAddAction>
+      <div class="mt-3 d-none d-md-block">
+        <button
+          type="button"
+          class="btn btn-link p-0 text-decoration-none"
+          (click)="showInlineQuickSale()"
+          [disabled]="isSubmitting"
+        >
+          <span class="fs-4 fw-bold text-dark me-1">+</span>
+          <span class="text-decoration-underline">Add Quick Sale</span>
+        </button>
+      </div>
+    </ng-template>
+
+    <!-- Quick Sales History - Wide Layout -->
+    <div class="card shadow-sm mb-4 quick-sale-history-wide">
       <div class="card-body">
 
         <h3 class="h5 fw-bold mb-3">
@@ -313,77 +867,164 @@
             No Quick Sales found for the selected date range.
           </p>
 
-          } @else {
+        } @else if (filteredHistoryItems.length === 0) {
 
-            <div class="table-responsive">
+            <p class="text-muted mb-0">
+              No Quick Sales match your search.
+            </p>
 
-              <table class="table table-striped align-middle">
+        } @else {
 
-                <thead>
+          <div class="table-responsive">
+            <table class="table table-striped align-middle quick-sale-table quick-sale-history-table">
+
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Item Sold</th>
+                  <th>Number Sold</th>
+                  <th>Money Received</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (sale of filteredHistoryItems; track sale.date + '-' + sale.productId) {
+
                   <tr>
-                    <th>Date</th>
-                    <th>Item Sold</th>
-                    <th class="text-end">Number Sold</th>
-                    <th class="text-end">Money Received</th>
+                    <td class="text-nowrap">{{ sale.date | date:'MM/dd/yy':'UTC' }}</td>
+                    <td>{{ sale.productName }}</td>
+                    <td>{{ sale.quantitySold }}</td>
+                    <td class="text-nowrap">{{ sale.moneyReceived | currency }}</td>
+                    <td>
+                      <button
+                        type="button"
+                        class="btn btn-link p-0"
+                        (click)="editHistorySale(sale)"
+                      >
+                        Edit
+                      </button>
+                    </td>
                   </tr>
-                </thead>
-
-                <tbody>
-                  @for (sale of historyItems; track sale.date + '-' + sale.productId) {
-
+                  @if (selectedHistoryGroup === sale) {
                     <tr>
-                      <td>
-                        {{ sale.date }}
-                      </td>
-
-                      <td>
-                        {{ sale.productName }}
-                      </td>
-
-                      <td class="text-end">
-                        {{ sale.quantitySold }}
-                      </td>
-
-                      <td class="text-end">
-                        {{ sale.moneyReceived | currency }}
+                      <td colspan="5">
+                        <ng-container
+                          [ngTemplateOutlet]="transactionPicker"
+                          [ngTemplateOutletContext]="{ $implicit: sale }"
+                        ></ng-container>
                       </td>
                     </tr>
-
                   }
-                </tbody>
 
-              </table>
+                }
+              </tbody>
 
-            </div>
+            </table>
+          </div>
+
+        }
+        <ng-container
+          [ngTemplateOutlet]="historyInlineAddAction"
+        ></ng-container>
+      </div>
+    </div>
+
+    <!-- Quick Sales History - Stacked Layout -->
+    <section class="quick-sale-history-stacked mb-4">
+
+      <h3 class="h5 fw-bold mb-3">
+        Quick Sales History
+      </h3>
+
+      @if (isLoadingHistory) {
+
+        <p class="text-muted">
+          Loading Quick Sales...
+        </p>
+
+      } @else if (historyItems.length === 0) {
+
+        <p class="text-muted mb-0">
+          No Quick Sales found for the selected date range.
+        </p>
+
+      } @else if (filteredHistoryItems.length === 0) {
+
+        <p class="text-muted mb-0">
+          No Quick Sales match your search.
+        </p>
+
+      } @else {
+
+        <div class="border-bottom">
+
+          @for (sale of filteredHistoryItems; track sale.date + '-' + sale.productId) {
+
+            <article class="border-top py-3">
+
+              <h4 class="h6 fw-bold mb-2">
+                {{ sale.productName }}
+              </h4>
+
+              <div class="d-flex justify-content-between gap-3 mb-2">
+                <span class="text-muted">Date:</span>
+                <span class="fw-semibold text-end">
+                  {{ sale.date | date:'MM/dd/yy':'UTC' }}
+                </span>
+              </div>
+
+              <div class="d-flex justify-content-between gap-3 mb-2">
+                <span class="text-muted">Number Sold:</span>
+                <span class="fw-semibold text-end">
+                  {{ sale.quantitySold }}
+                </span>
+              </div>
+
+              <div class="d-flex justify-content-between gap-3">
+                <span class="text-muted">Money Received:</span>
+                <span class="fw-semibold text-end">
+                  {{ sale.moneyReceived | currency }}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                class="btn btn-link p-0 mt-2"
+                (click)="editHistorySale(sale)"
+              >
+                Edit
+              </button>
+
+              @if (selectedHistoryGroup === sale) {
+                <ng-container
+                  [ngTemplateOutlet]="transactionPicker"
+                  [ngTemplateOutletContext]="{ $implicit: sale }"
+                ></ng-container>
+              }
+
+            </article>
 
           }
 
         </div>
-      </div>
 
-      <!-- History Actions -->
-      <div class="d-flex flex-column flex-md-row gap-2 mt-4">
+      }
+      <ng-container
+        [ngTemplateOutlet]="historyInlineAddAction"
+      ></ng-container>
+    </section>
+    @if (showInlineForm) {
+      <section #inlineQuickSaleDetails class="mb-4 quick-sale-inline-details">
+        <h2 class="h4 fw-bold mb-3">QUICK SALE DETAILS</h2>
 
-        <button
-          type="button"
-          class="btn quick-sale-filled-btn"
-          (click)="showNewQuickSale()"
-        >
-          Add Quick Sale
-        </button>
-
-        <button
-          type="button"
-          class="btn hg-export"          
-          (click)="exportSpreadsheet()"
-          [disabled]="isLoadingHistory || !appliedHistoryStartDate || !appliedHistoryEndDate"
-        >
-          Export Spreadsheet
-        </button>
-
-      </div>
-
-    </div>
+        <ng-container
+          [ngTemplateOutlet]="quickSaleForm"
+          [ngTemplateOutletContext]="{ inline: true }"
+        ></ng-container>
+      </section>
+    }
+  </div>
 
   }
 

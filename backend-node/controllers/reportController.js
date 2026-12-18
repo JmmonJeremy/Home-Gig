@@ -1,5 +1,8 @@
 const Order = require("../models/Order");
 const { buildReportExport, REPORT_TYPES } = require("../utils/reportExport");
+const { getBusinessDate } = require("../utils/businessDate");
+const SpreadsheetExportFormat = require("../models/SpreadsheetExportFormat");
+const { applySpreadsheetExportFormat } = require("../utils/applySpreadsheetExportFormat");
 
 const escapeCsvValue = (value) => {
   if (value === null || value === undefined) {
@@ -52,16 +55,53 @@ const buildExportFileName = (reportType, startDate, endDate) => {
 
 const generateOrdersPaymentsCsv = async (req, res) => {
   try {
-    const { reportType, startDate, endDate } = req.query;
+    const { reportType, startDate, endDate, formatId } = req.query;
 
     const report = await buildReportExport({
       ownerId: req.user._id,
       reportType,
       startDate,
-      endDate
+      endDate,
+      timeZone: req.user.timeZone
     });
 
-    const csvContent = report.rows
+    // Retrieve the selected spreadsheet format.
+    let savedFormat = null;
+
+    if (formatId === "original") {
+      // Explicitly use Factory Setting.
+      savedFormat = null;
+
+    } else if (formatId !== undefined) {
+      // Retrieve the specific saved format.
+      if (
+        typeof formatId !== "string" ||
+        !/^[a-f\d]{24}$/i.test(formatId)
+      ) {
+        return res.status(400).json({
+          message: "Invalid spreadsheet format ID."
+        });
+      }
+
+      savedFormat = await SpreadsheetExportFormat.findOne({
+        _id: formatId,
+        ownerId: req.user._id,
+        reportType: report.reportType
+      }).lean();
+
+      if (!savedFormat) {
+        return res.status(404).json({
+          message: "The selected spreadsheet format could not be found."
+        });
+      }
+    }
+
+    // Apply the selected spreadsheet format when applicable.
+    const rowsToExport = savedFormat
+      ? applySpreadsheetExportFormat(report, savedFormat)
+      : report.rows;
+
+    const csvContent = rowsToExport
       .map(row => row.map(escapeCsvValue).join(","))
       .join("\n");
 
@@ -84,6 +124,7 @@ const generateOrdersPaymentsCsv = async (req, res) => {
     if (
       error.message === "Invalid report type." ||
       error.message === "Invalid start or end date." ||
+      error.message === "Start Date and End Date cannot be in the future." ||
       error.message === "Start date must be on or before end date."
     ) {
       return res.status(400).json({
@@ -131,9 +172,8 @@ const getReportDefaultDates = async (req, res) => {
       .select("orderDate")
       .lean();
 
-    // Use the application's current date if there are no entries.
-    const today = new Date();
-    const todayDate = today.toISOString().slice(0, 10);
+    // Determine today's date using the business owner's saved time zone.
+    const todayDate = getBusinessDate(req.user.timeZone);
 
     res.json({
       reportType,

@@ -19,6 +19,36 @@ export interface CreateQuickSaleResponse {
   };
 }
 
+// Complete individual Quick Sale record used by the edit form.
+export interface QuickSaleRecord {
+  _id: string;
+  orderNumber: string;
+  orderDate: string;
+  orderTotal: number;
+
+  items: {
+    productId: string;
+    productName: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }[];
+}
+
+// Response returned when retrieving an individual Quick Sale.
+export interface QuickSaleDetailsResponse {
+  quickSale: QuickSaleRecord;
+}
+
+// Individual transactions included in a grouped Quick Sales history entry.
+export interface QuickSaleTransaction {
+  _id: string;
+  orderNumber: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+}
+
 export interface QuickSaleHistoryItem {
   date: string;
   productId: string;
@@ -26,6 +56,7 @@ export interface QuickSaleHistoryItem {
   quantitySold: number;
   moneyReceived: number;
   transactionCount: number;
+  transactions: QuickSaleTransaction[];
 }
 
 export interface QuickSaleHistoryResponse {
@@ -61,6 +92,31 @@ export class QuickSaleService {
     return this.http.post<CreateQuickSaleResponse>(
       this.apiUrl,
       quickSale
+    );
+  }
+
+  // Retrieve an individual Quick Sale for editing.
+  getQuickSaleById(id: string): Observable<QuickSaleDetailsResponse> {
+    return this.http.get<QuickSaleDetailsResponse>(
+      `${this.apiUrl}/${id}`
+    );
+  }
+
+  // Update an existing Quick Sale without creating a new transaction.
+  updateQuickSale(
+    id: string,
+    quickSale: CreateQuickSaleRequest
+  ): Observable<CreateQuickSaleResponse> {
+    return this.http.put<CreateQuickSaleResponse>(
+      `${this.apiUrl}/${id}`,
+      quickSale
+    );
+  }
+
+  // Delete an individual Quick Sale.
+  deleteQuickSale(id: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(
+      `${this.apiUrl}/${id}`
     );
   }
 

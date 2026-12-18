@@ -56,7 +56,7 @@ const updateCustomer = async (req, res) => {
         isActive: true
       },
       req.body,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!customer) {
@@ -78,7 +78,7 @@ const deleteCustomer = async (req, res) => {
         isActive: true
       },
       { isActive: false },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!customer) {

@@ -3,6 +3,20 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  businessName?: string;
+  timeZone: string;
+  role: string;
+}
+
+export interface AuthUserResponse {
+  user: AuthUser;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -14,6 +28,13 @@ export class AuthService {
 
   login(email: string, password: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/login`, { email, password });
+  }
+
+  // Retrieve the authenticated business owner's information.
+  getCurrentUser(): Observable<AuthUserResponse> {
+    return this.http.get<AuthUserResponse>(
+      `${this.apiUrl}/me`
+    );
   }
 
   saveToken(token: string): void {

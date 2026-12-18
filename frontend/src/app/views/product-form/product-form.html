@@ -1,79 +1,99 @@
-<h1 class="product-form-title">{{ isEditMode ? 'Edit Product' : 'Add Product' }}</h1>
+<div class="container-fluid ps-0 ps-md-5">
+  <h1 class="h3 fw-bold mb-3 text-uppercase d-none d-md-block">{{ isEditMode ? 'Edit Product' : 'Add Product' }}</h1>
+  <h1 class="h5 fw-bold mb-3 d-md-none">{{ isEditMode ? 'Edit Product' : 'Add Product' }}</h1>
+  <!-- Product Form Navigation Actions -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <button
+      type="button"
+      class="btn hg-product-add hg-primary-action fw-bold"
+      routerLink="/products"
+    >
+      View Products
+    </button>
 
-@if (errorMessage) {
-  <p class="text-danger">{{ errorMessage }}</p>
-}
-
-<form (ngSubmit)="onSubmit()">
-  <div class="card">
-    <div class="card-body">
-
-      <div class="mb-3">
-        <label for="name" class="form-label text-muted">Product Name</label>
-        <input
-          id="name"
-          name="name"
-          class="form-control"
-          [(ngModel)]="product.name"
-          required
-        />
-      </div>
-
-      <div class="mb-3">
-        <label for="inventoryQuantity" class="form-label text-muted">Inventory</label>
-        <input
-          id="inventoryQuantity"
-          name="inventoryQuantity"
-          type="number"
-          class="form-control"
-          [class.product-inv-low]="product.inventoryQuantity != null && product.inventoryQuantity >= 4 && product.inventoryQuantity <= 9"
-          [class.product-inv-critical]="product.inventoryQuantity != null && product.inventoryQuantity <= 3"
-          [(ngModel)]="product.inventoryQuantity"
-          required
-        />
-      </div>
-
-      <div class="mb-3">
-        <label for="price" class="form-label text-muted">Price</label>
-        <input
-          id="price"
-          name="price"
-          type="number"
-          step="0.01"
-          class="form-control"
-          [(ngModel)]="product.price"
-          required
-        />
-      </div>
-
-    </div>
+    <button
+      type="button"
+      class="btn hg-export d-none d-md-inline-block"
+      routerLink="/reports"
+    >
+      Export Spreadsheet
+    </button>
   </div>
-
-  @if (product.inventoryQuantity != null && product.inventoryQuantity >= 4 && product.inventoryQuantity <= 9) {
-    <div class="product-stock-alert product-stock-alert-low">
-      <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-      <span>LOW STOCK</span>
-    </div>
-  } @else if (product.inventoryQuantity != null && product.inventoryQuantity <= 3) {
-    <div class="product-stock-alert product-stock-alert-critical">
-      <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
-      <span>CRITICAL LEVEL</span>
-    </div>
+  @if (errorMessage) {
+    <p class="text-danger">{{ errorMessage }}</p>
   }
 
-  <div class="mt-4 d-grid gap-2">
-    <button type="submit" class="btn hg-save">
-      Save Product
-    </button>
+  <form (ngSubmit)="onSubmit()">
+    <div class="card product-form-card">
+      <div class="card-body">
 
-    @if (isEditMode && productId) {
-      <button type="button" class="btn hg-delete" (click)="deleteProduct()">
-        Delete Product
-      </button>
+        <div class="mb-3">
+          <label for="name" class="form-label text-muted">Product Name</label>
+          <input
+            id="name"
+            name="name"
+            class="form-control"
+            [(ngModel)]="product.name"
+            required
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="inventoryQuantity" class="form-label text-muted">Inventory</label>
+          <input
+            id="inventoryQuantity"
+            name="inventoryQuantity"
+            type="number"
+            class="form-control"
+            [class.product-inv-low]="product.inventoryQuantity != null && product.inventoryQuantity >= 4 && product.inventoryQuantity <= 9"
+            [class.product-inv-critical]="product.inventoryQuantity != null && product.inventoryQuantity <= 3"
+            [(ngModel)]="product.inventoryQuantity"
+            required
+          />
+        </div>
+
+        <div class="mb-3">
+          <label for="price" class="form-label text-muted">Price</label>
+          <input
+            id="price"
+            name="price"
+            type="number"
+            step="0.01"
+            class="form-control"
+            [(ngModel)]="product.price"
+            required
+          />
+        </div>
+
+      </div>
+    </div>
+
+    @if (product.inventoryQuantity != null && product.inventoryQuantity >= 4 && product.inventoryQuantity <= 9) {
+      <div class="product-stock-alert product-stock-alert-low">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <span>LOW STOCK</span>
+      </div>
+    } @else if (product.inventoryQuantity != null && product.inventoryQuantity <= 3) {
+      <div class="product-stock-alert product-stock-alert-critical">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <span>CRITICAL LEVEL</span>
+      </div>
     }
 
-    <button type="button" class="btn hg-cancel" (click)="cancel()">
-      Cancel
-    </button>
-  </div>
-</form>
+    <div class="mt-4 d-grid d-md-flex flex-wrap gap-2">
+      <button type="submit" class="btn btn-success">
+        Save Product
+      </button>
+
+      @if (isEditMode && productId) {
+        <button type="button" class="btn btn-danger" (click)="deleteProduct()">
+          Delete Product
+        </button>
+      }
+
+      <button type="button" class="btn btn-secondary" (click)="cancel()">
+        Cancel
+      </button>
+    </div>
+  </form>
+</div>

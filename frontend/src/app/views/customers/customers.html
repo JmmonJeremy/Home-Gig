@@ -5,15 +5,7 @@
   <div class="d-flex justify-content-between align-items-center mb-3">
     <button
       type="button"
-      class="btn hg-add-customer d-none d-md-inline-block"
-      (click)="addCustomerInline()"
-    >
-      Add Customer
-    </button>
-
-    <button
-      type="button"
-      class="btn hg-add-customer d-inline-block d-md-none"
+      class="btn hg-add-customer hg-primary-action"
       routerLink="/customers/new"
     >
       Add Customer
@@ -77,6 +69,16 @@
           </tbody>
         </table>
       }
+      <div class="mt-3 ms-3">
+        <button
+          type="button"
+          class="btn btn-link p-0 text-decoration-none"
+          (click)="addCustomerInline()"
+        >
+          <span class="fs-4 fw-bold text-dark me-1">+</span>
+          <span class="text-decoration-underline">Add Customer</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -104,10 +106,28 @@
 
   @if (selectedCustomer) {
     <section class="d-none d-md-block">
-      <h2 class="h4 fw-bold mb-3">CUSTOMER DETAILS</h2>
+      <h2 #inlineDetails class="h4 fw-bold mb-3" style="scroll-margin-top: 110px;">CUSTOMER DETAILS</h2>
 
       <div class="card customer-details-card">
         <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+            <a
+              class="d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none"
+              [routerLink]="selectedCustomer._id ? ['/customers', selectedCustomer._id, 'edit'] : ['/customers/new']"
+            >
+              Use Dedicated Form Page
+              <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+            </a>
+
+            <button
+              type="button"
+              class="btn btn-link p-0 m-0 text-secondary text-decoration-none d-inline-flex align-items-center gap-1"
+              (click)="clearSelectedCustomer()"
+            >
+              Close
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+          </div>
           <form (ngSubmit)="saveCustomer()">
             <div class="mb-3">
               <label for="customerName" class="form-label text-muted">Customer Name:</label>
@@ -159,21 +179,21 @@
 
             <div class="d-flex justify-content-between align-items-end gap-3">
               <div>
-                <button type="submit" class="btn hg-save me-2">
+                <button type="submit" class="btn btn-success me-2">
                   Save Customer
                 </button>
 
                 @if (selectedCustomer._id) {
                   <button
                     type="button"
-                    class="btn hg-delete me-2"
+                    class="btn btn-danger me-2"
                     (click)="deleteCustomer(selectedCustomer._id)"
                   >
                     Delete Customer
                   </button>
                 }
 
-                <button type="button" class="btn hg-cancel" (click)="clearSelectedCustomer()">
+                <button type="button" class="btn btn-secondary" (click)="clearSelectedCustomer()">
                   Cancel
                 </button>
               </div>

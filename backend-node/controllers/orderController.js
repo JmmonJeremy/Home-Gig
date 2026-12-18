@@ -1,5 +1,6 @@
 const Order = require("../models/Order");
 const { getNextOrderNumber } = require("../utils/orderNumber");
+const { getBusinessDate } = require("../utils/businessDate");
 
 const getOrders = async (req, res) => {
   try {
@@ -54,11 +55,11 @@ const createOrder = async (req, res) => {
       orderNumber,
       customerId: req.body.customerId,
       orderSource: req.body.orderSource || "Order",
-      orderDate: req.body.orderDate,
+      orderDate: req.body.orderDate || getBusinessDate(req.user.timeZone),
       items: req.body.items,
       orderTotal: req.body.orderTotal,
       paymentStatus,
-      paymentDate: paymentStatus === "Paid" ? req.body.paymentDate || new Date() : null
+      paymentDate: paymentStatus === "Paid" ? req.body.paymentDate || getBusinessDate(req.user.timeZone) : null
     });
 
     const populatedOrder = await Order.findById(order._id).populate(
@@ -86,7 +87,7 @@ const updateOrder = async (req, res) => {
     };
 
     if (req.body.paymentStatus === "Paid") {
-      updateData.paymentDate = req.body.paymentDate || new Date();
+      updateData.paymentDate = req.body.paymentDate || getBusinessDate(req.user.timeZone);
     }
 
     if (req.body.paymentStatus === "Unpaid") {
@@ -99,7 +100,7 @@ const updateOrder = async (req, res) => {
         ownerId: req.user._id
       },
       updateData,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).populate("customerId", "name email phone");
 
     if (!order) {

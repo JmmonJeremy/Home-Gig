@@ -28,6 +28,18 @@ const googleConnectionSchema = new mongoose.Schema(
       select: false
     },
 
+    googleAccountId: {
+      type: String,
+      trim: true,
+      default: null
+    },
+
+    googleAccountEmail: {
+      type: String,
+      trim: true,
+      default: null
+    },
+
     scope: {
       type: String,
       default: ""

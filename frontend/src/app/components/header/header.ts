@@ -16,13 +16,11 @@ export class Header implements OnInit, OnDestroy {
   searchText = '';
   showSearchCategories = false;
   customerCount: number | null = null;
-readonly searchCategories = [
-  { label: 'Dashboard', path: '/dashboard' },
+readonly searchCategories = [ 
   { label: 'Customers', path: '/customers' },
   { label: 'Products & Inv', path: '/products' },
   { label: 'Orders & Pymt', path: '/orders' },
-  { label: 'Quick Sale', path: '/quick-sale' },
-  { label: 'Reports', path: '/reports' }
+  { label: 'Quick Sales History', path: '/quick-sale' },  
 ];
   private readonly subscriptions = new Subscription();
 
@@ -108,7 +106,11 @@ readonly searchCategories = [
     this.showSearchCategories = false;
     const hasSearchText = this.searchText.trim().length > 0;
 
-    this.router.navigate([path]).then(() => {
+    this.router.navigate([path], {
+      queryParams: path === '/quick-sale'
+        ? { view: 'history' }
+        : {}
+    }).then(() => {
       setTimeout(() => {
         if (!this.searchInput) {
           return;
@@ -146,8 +148,24 @@ readonly searchCategories = [
     return url === '/orders/new' || /^\/orders\/[^/]+\/edit$/.test(url);
   }
 
+  // Identify the Quick Sale entry form, excluding the history view.
+  get isQuickSaleFormPage(): boolean {
+    const urlTree = this.router.parseUrl(this.router.url);
+    const url = this.router.url.split('?')[0];
+
+    return (
+      url === '/quick-sale' &&
+      urlTree.queryParams['view'] !== 'history'
+    );
+  }
+
   get isFormPage(): boolean {
-    return this.isProductFormPage || this.isCustomerFormPage || this.isOrderFormPage;
+    return (
+      this.isProductFormPage ||
+      this.isCustomerFormPage ||
+      this.isOrderFormPage ||
+      this.isQuickSaleFormPage
+    );
   }
 
   get formBackLink(): string {
@@ -159,7 +177,18 @@ readonly searchCategories = [
       return '/customers';
     }
 
+    if (this.isQuickSaleFormPage) {
+      return '/quick-sale';
+    }
+
     return '/orders';
+  }
+
+  // Supply query parameters for form back navigation when needed.
+  get formBackQueryParams(): { view: string } | null {
+    return this.isQuickSaleFormPage
+      ? { view: 'history' }
+      : null;
   }
 
   get formBackLabel(): string {
@@ -169,6 +198,10 @@ readonly searchCategories = [
 
     if (this.isCustomerFormPage) {
       return 'Customers List';
+    }
+
+    if (this.isQuickSaleFormPage) {
+      return 'Quick Sales History';
     }
 
     return 'Orders List';

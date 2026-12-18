@@ -1,11 +1,24 @@
-
+/* To prevent the conflicting alignment it is generally
+ * recommended organizing component stylesheets in this order 
+Recommended CSS organization:
+1. Default containers and layout
+2. Typography
+3. Buttons and controls
+4. Component-specific styling
+5. Media queries
+6. Container queries that override the preceding styles
+*/
 /* ========================================
    CARDS AND CONTAINERS
 ======================================== */
-
 .quick-sale-page .card {
   border-radius: 12px;
   padding: 1rem;
+}
+
+/* Keep the inline form title visible beneath the fixed header. */
+.quick-sale-inline-details {
+  scroll-margin-top: 110px;
 }
 
 .quick-sale-total {
@@ -13,55 +26,134 @@
   border: 1px solid #dee2e6;
 }
 
+/* ========================================
+   TYPOGRAPHY
+======================================== */
+/* Total headings */
+.quick-sale-total-heading {
+  font-size: 0.8rem;
+  font-weight: 700;
+  margin-bottom: 0.4rem;
+}
+
+/* Dollar amounts */
+.quick-sale-total-amount {
+  color: #87ceeb;
+  -webkit-text-stroke: 1px #17365d;
+  font-size: clamp(1.05rem, 2vw, 1.65rem);
+  font-weight: 700;
+}
 
 /* ========================================
    BUTTONS
 ======================================== */
-
-/* Light blue filled buttons */
-.quick-sale-filled-btn {
-  background-color: #87ceeb;
-  border: 1px solid #17365d;
-  color: #17365d;
-  font-weight: 700;
-  text-shadow:
-    -1px -1px 0 white,
-     1px -1px 0 white,
-    -1px  1px 0 white,
-     1px  1px 0 white;
-}
-
-.quick-sale-filled-btn:hover {
-  background-color: #6bbbdc;
-  border-color: #17365d;
-  color: #17365d;
+.quick-sale-transaction-action-symbol {
+  font-size: 1.5rem;
 }
 
 /* Current Month button - default gray */
 .quick-sale-current-month-btn {
-  background-color: #e9ecef;
-  border: 1px solid #adb5bd;
-  color: #343a40;
-  font-weight: 600;
-}
+  --bs-btn-color: #343a40;
+  --bs-btn-bg: #e9ecef;
+  --bs-btn-border-color: #adb5bd;
+  --bs-btn-font-weight: 600;
 
-.quick-sale-current-month-btn:hover:not(:disabled) {
-  background-color: #dee2e6;
-  color: #343a40;
+  --bs-btn-hover-color: #343a40;
+  --bs-btn-hover-bg: #dee2e6;
+  --bs-btn-hover-border-color: #adb5bd;
+
+  --bs-btn-active-color: #343a40;
+  --bs-btn-active-bg: #ced4da;
+  --bs-btn-active-border-color: #adb5bd;
+
+  --bs-btn-focus-shadow-rgb: 173, 181, 189;
+
+  --bs-btn-disabled-color: #343a40;
+  --bs-btn-disabled-bg: #e9ecef;
+  --bs-btn-disabled-border-color: #adb5bd;
 }
 
 /* Current Month button - light blue when range changes */
 .quick-sale-current-month-btn.quick-sale-current-month-changed {
-  background-color: #87ceeb;
-  border-color: #87ceeb;
-  color: #17365d;
+  --bs-btn-color: #17365d;
+  --bs-btn-bg: #87ceeb;
+  --bs-btn-border-color: #5ca5bb;
+
+  --bs-btn-hover-color: #17365d;
+  --bs-btn-hover-bg: #6bbbdc;
+  --bs-btn-hover-border-color: #5ca5bb;
+
+  --bs-btn-active-color: #17365d;
+  --bs-btn-active-bg: #5aa8ca;
+  --bs-btn-active-border-color: #5ca5bb;
+
+  --bs-btn-focus-shadow-rgb: 23, 54, 93;
+
+  --bs-btn-disabled-color: #17365d;
+  --bs-btn-disabled-bg: #87ceeb;
+  --bs-btn-disabled-border-color: #5ca5bb;
 }
 
-.quick-sale-current-month-btn.quick-sale-current-month-changed:hover:not(:disabled) {
-  background-color: #6bbbdc;
-  border-color: #6bbbdc;
+/* Allow expansion button text to wrap before the buttons stack. */
+.quick-sale-expansion-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
+
+/* Maintain consistent widths for date range action buttons. */
+.quick-sale-date-range-btn {
+  width: 190px;
+  max-width: 100%;
+}
+
+/* ========================================
+   QUICK SALES TABLES
+======================================== */
+
+/* Distribute columns evenly across the available width. */
+.quick-sale-table {
+  table-layout: fixed;
+}
+
+.quick-sale-table th,
+.quick-sale-table td {
+  overflow-wrap: anywhere;
+}
+
+/* Allow history headings to wrap between words, not individual letters. */
+.quick-sale-history-table > thead th {
+  overflow-wrap: normal;
+}
+
+/* Respond to the available Quick Sales History width. */
+.quick-sale-history {
+  container-type: inline-size;
+  container-name: quick-sale-history;
+  min-width: 0;
+}
+
+/* Display the standard history table when sufficient space is available. */
+.quick-sale-history-stacked {
+  display: none;
+}
+
+/* Respond to the available transaction card width. */
+.quick-sale-transaction-picker {
+  scroll-margin-top: 110px;
+  container-type: inline-size;
+  container-name: quick-sale-transactions;
+  min-width: 0;
+  padding: 1rem;
+}
+
+/* Display the standard table on wider layouts. */
+.quick-sale-transaction-stacked,
+.quick-sale-transaction-compact-cancel {
+  display: none;
+}
 
 /* ========================================
    QUICK SALE TOTALS
@@ -93,23 +185,8 @@
 .quick-sale-yearly-total {
   order: 2;
   text-align: right;
+  flex: 0 0 auto;
 }
-
-/* Total headings */
-.quick-sale-total-heading {
-  font-size: 0.8rem;
-  font-weight: 700;
-  margin-bottom: 0.4rem;
-}
-
-/* Dollar amounts */
-.quick-sale-total-amount {
-  color: #87ceeb;
-  -webkit-text-stroke: 1px #17365d;
-  font-size: clamp(1.05rem, 2vw, 1.65rem);
-  font-weight: 700;
-}
-
 
 /* ========================================
    YEAR SELECTOR
@@ -141,10 +218,47 @@
 
 
 /* ========================================
-   MOBILE ADJUSTMENTS
+   MEDIA QUERIES - MOBILE ADJUSTMENTS
 ======================================== */
 
 @media (max-width: 767.98px) {
+  .quick-sale-transaction-action-symbol {
+    font-size: 1.125rem;
+  }
+
+  /* Balance the page's horizontal padding on mobile. */
+  .quick-sale-page {
+    padding-right: 0;
+  }
+
+  /* Reclaim some surrounding page space for individual transactions. */
+  .quick-sale-transaction-picker {
+    margin-inline: -1.25rem;
+    padding: 0.75rem;
+  }
+
+  /* Keep transaction actions side by side on narrow screens. */
+  .quick-sale-transaction-actions > .btn {
+    font-size: 0.875rem;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .quick-sale-transaction-actions > .btn:first-child {
+    text-align: start;
+  }
+
+  .quick-sale-transaction-actions > .btn:last-child {
+    text-align: end;
+  }
+
+  /* Match the original Bootstrap form card corners on mobile. */
+  .quick-sale-page form.card,
+  .quick-sale-page form .card,
+  .quick-sale-page .quick-sale-date-range-card {
+    border-radius: var(--bs-border-radius);
+  }
 
   /* Totals layout */
   .quick-sale-totals {
@@ -163,13 +277,6 @@
     font-size: 1rem;
   }
 
-  /* Yearly total and calendar selector */
-  .quick-sale-yearly-content {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.25rem;
-  }
-
   .quick-sale-year-selector {
     font-size: 0.85rem;
   }
@@ -177,5 +284,78 @@
   .quick-sale-year-select {
     width: 85px;
     font-size: 0.75rem;
+  }
+}
+
+/* ========================================
+   MEDIA QUERIES - EXTRA SMALL SCREENS
+======================================== */
+@media (max-width: 330px) {
+  .quick-sale-current-month-btn .bi-calendar3 {
+    margin-left: 1rem;
+  }
+}
+
+/* ========================================
+   CONTAINER QUERIES
+======================================== */
+
+/* Switch to stacked history records when the available space narrows. */
+@container quick-sale-history (max-width: 40rem) {
+  .quick-sale-history-wide {
+    display: none;
+  }
+
+  .quick-sale-history-stacked {
+    display: block;
+  }
+}
+
+/* Switch to collapsible rows when the transaction card narrows. */
+@container quick-sale-transactions (max-width: 30rem) {
+  .quick-sale-transaction-wide {
+    display: none;
+  }
+
+  .quick-sale-transaction-stacked {
+    display: block;
+  }
+
+  .quick-sale-transaction-compact-cancel {
+    display: inline-block;
+  }
+}
+
+/* Center the Calendar Year above both totals
+   when the available content width becomes too narrow. */
+@container quick-sale-history (max-width: 25rem) {
+  .quick-sale-totals {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-inline: 0.75rem;
+  }
+
+  .quick-sale-yearly-total,
+  .quick-sale-yearly-content {
+    display: contents;
+  }
+
+  .quick-sale-year-selector {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    justify-self: center;
+    align-items: center;
+    margin-top: 0;
+  }
+
+  .quick-sale-range-total {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .quick-sale-yearly-value {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
   }
 }

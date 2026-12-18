@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ProductService } from '../../services/product.service';
@@ -21,6 +21,23 @@ export class Products implements OnInit, OnDestroy {
   isLoading = false;
   searchQuery = '';
   private readonly subscriptions = new Subscription();
+  // Scroll to the inline form when it becomes visible.
+  @ViewChild('inlineDetails')
+  set inlineDetails(section: ElementRef<HTMLElement> | undefined) {
+    if (section) {
+      requestAnimationFrame(() => {
+        if (
+          section.nativeElement.isConnected &&
+          section.nativeElement.getClientRects().length > 0
+        ) {
+          section.nativeElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }
+      });
+    }
+  }
 
   get showInlineFormAlert(): boolean {
     if (!this.selectedProduct) {

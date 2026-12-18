@@ -1,8 +1,39 @@
-<div class="order-form-page">
-  <h1 class="order-form-title">{{ isEditMode ? 'Edit Order' : 'Add Order' }}</h1>
+<div class="container-fluid ps-0 ps-md-5">
+  <h1 class="h3 fw-bold mb-3 text-uppercase d-none d-md-block">{{ isEditMode ? 'Edit Order' : 'Add Order' }}</h1>
+  <h1 class="h5 fw-bold mb-3 d-md-none">{{ isEditMode ? 'Edit Order' : 'Add Order' }}</h1>
+  <!-- Order Form Navigation Actions -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <button
+      type="button"
+      class="btn btn-primary hg-primary-action"
+      routerLink="/orders"
+    >
+      View Orders
+    </button>
 
+    <button
+      type="button"
+      class="btn hg-export d-none d-md-inline-block"
+      routerLink="/reports"
+      [queryParams]="{ reportType: 'Orders & Payments', source: 'orders' }"
+    >
+      Export Spreadsheet
+    </button>
+  </div>
   @if (isLoading) {
     <p>Loading order...</p>
+  }
+
+  @if (isLoadingBusinessTimeZone) {
+    <p class="text-muted" role="status">
+      Loading business time zone...
+    </p>
+  }
+
+  @if (businessTimeZoneError) {
+    <p class="text-danger fw-bold" role="alert">
+      {{ businessTimeZoneError }}
+    </p>
   }
 
   @if (errorMessage) {
@@ -58,6 +89,7 @@
             type="date"
             class="form-control"
             [(ngModel)]="order.orderDate"
+            [disabled]="isLoading || isLoadingBusinessTimeZone || !businessTimeZone"
             required
           />
         </div>
@@ -174,6 +206,7 @@
             [class.text-danger]="order.paymentStatus === 'Unpaid'"
             [(ngModel)]="order.paymentStatus"
             (ngModelChange)="onPaymentStatusChange()"
+            [disabled]="isLoading || isLoadingBusinessTimeZone || !businessTimeZone"
           >
             @for (paymentStatus of paymentStatuses; track paymentStatus) {
               <option
@@ -197,24 +230,34 @@
             class="form-control"
             [min]="order.orderDate"
             [(ngModel)]="order.paymentDate"
-            [disabled]="order.paymentStatus !== 'Paid'"
+            [disabled]="order.paymentStatus !== 'Paid' ||
+                        isLoading ||
+                        isLoadingBusinessTimeZone ||
+                        !businessTimeZone"
           />
         </div>
       </div>
     </div>
 
-    <div class="mt-4 d-grid gap-2">
-      <button type="submit" class="btn hg-save" [disabled]="isSubmitting">
-        {{ isEditMode ? 'Save Order' : 'Create Order' }}
+    <div class="mt-4 d-grid d-md-flex flex-wrap gap-2">
+      <button
+        type="submit"
+        class="btn btn-success"
+        [disabled]="isSubmitting ||
+                    isLoading ||
+                    isLoadingBusinessTimeZone ||
+                    !businessTimeZone"
+      >
+        Save Order
       </button>
 
       @if (isEditMode && orderId) {
-        <button type="button" class="btn hg-delete" (click)="deleteOrder()">
+        <button type="button" class="btn btn-danger" (click)="deleteOrder()">
           Delete Order
         </button>
       }
 
-      <button type="button" class="btn hg-cancel" (click)="cancel()">
+      <button type="button" class="btn btn-secondary" (click)="cancel()">
         Cancel
       </button>
     </div>

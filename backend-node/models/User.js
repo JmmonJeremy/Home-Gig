@@ -25,6 +25,26 @@ const userSchema = new mongoose.Schema(
       type: String,
       trim: true
     },
+    timeZone: {
+    type: String,
+    trim: true,
+    default: "America/Los_Angeles",
+    required: true,
+    validate: {
+      validator: function (value) {
+        try {
+          new Intl.DateTimeFormat("en-US", {
+            timeZone: value
+          });
+
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      message: "Invalid business time zone."
+    }
+  },
     role: {
       type: String,
       enum: ["owner"],

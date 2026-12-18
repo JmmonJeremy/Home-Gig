@@ -3,11 +3,7 @@
   <h1 class="h5 fw-bold mb-3 d-md-none">Product &amp; Inventory Management</h1>
 
   <div class="d-flex justify-content-between mb-3">
-    <button type="button" class="btn hg-product-add d-none d-md-inline-block" (click)="addProductInline()">
-      Add Product
-    </button>
-
-    <button type="button" class="btn hg-product-add d-inline-block d-md-none" routerLink="/products/new">
+    <button type="button" class="btn hg-product-add hg-primary-action fw-bold" routerLink="/products/new">
       Add Product
     </button>
 
@@ -92,6 +88,16 @@
           </tbody>
         </table>
       }
+      <div class="mt-3 ms-4">
+        <button
+          type="button"
+          class="btn btn-link p-0 text-decoration-none"
+          (click)="addProductInline()"
+        >
+          <span class="fs-4 fw-bold text-dark me-1">+</span>
+          <span class="text-decoration-underline">Add Product</span>
+        </button>
+      </div>
     </div>
   </div>
 
@@ -142,10 +148,28 @@
 
   @if (selectedProduct) {
     <section class="d-none d-md-block">
-      <h2 class="h4 fw-bold mb-3">PRODUCT DETAILS</h2>
+      <h2 #inlineDetails class="h4 fw-bold mb-3" style="scroll-margin-top: 110px;">PRODUCT DETAILS</h2>
 
       <div class="card product-details-card">
         <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+            <a
+              class="d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none"
+              [routerLink]="selectedProduct._id ? ['/products', selectedProduct._id, 'edit'] : ['/products/new']"
+            >
+              Use Dedicated Form Page
+              <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+            </a>
+
+            <button
+              type="button"
+              class="btn btn-link p-0 m-0 text-secondary text-decoration-none d-inline-flex align-items-center gap-1"
+              (click)="clearSelectedProduct()"
+            >
+              Close
+              <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+          </div>
           <form (ngSubmit)="saveProduct()">
             <div class="mb-3">
               <label for="name" class="form-label text-muted">Product Name:</label>
@@ -197,15 +221,15 @@
 
             <div class="d-flex justify-content-between align-items-end gap-3">
               <div>
-                <button type="submit" class="btn hg-save me-2">Save Product</button>
+                <button type="submit" class="btn btn-success me-2">Save Product</button>
 
                 @if (selectedProduct._id) {
-                  <button type="button" class="btn hg-delete me-2" (click)="deleteProduct(selectedProduct._id)">
+                  <button type="button" class="btn btn-danger me-2" (click)="deleteProduct(selectedProduct._id)">
                     Delete Product
                   </button>
                 }
 
-                <button type="button" class="btn hg-cancel" (click)="clearSelectedProduct()">
+                <button type="button" class="btn btn-secondary" (click)="clearSelectedProduct()">
                   Cancel
                 </button>
               </div>

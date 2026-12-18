@@ -1,10 +1,26 @@
-
 const mongoose = require("mongoose");
 
 const Order = require("../models/Order");
 const Product = require("../models/Product");
 
 const { getNextOrderNumber } = require("../utils/orderNumber");
+const { getBusinessDate } = require("../utils/businessDate");
+
+// Determine today's calendar date in the business timezone.
+const getTodayInputValue = () => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: process.env.BUSINESS_TIME_ZONE || "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+
+  const year = parts.find(part => part.type === "year").value;
+  const month = parts.find(part => part.type === "month").value;
+  const day = parts.find(part => part.type === "day").value;
+
+  return `${year}-${month}-${day}`;
+};
 
 // Validate and convert a date-only value without changing
 // the selected calendar date because of timezone differences.
@@ -29,12 +45,41 @@ const parsePurchasedDate = (value) => {
 };
 
 // --------------------------------------------------
-// CREATE QUICK SALE
-// POST /api/quick-sales
+// CREATE OR UPDATE QUICK SALE
+// Shared validation and persistence logic
 // --------------------------------------------------
 
-const createQuickSale = async (req, res) => {
+const saveQuickSale = async (req, res, quickSaleId = null) => {
   try {
+    // Retrieve the existing Quick Sale when updating a transaction.
+    let existingQuickSale = null;
+
+    if (quickSaleId !== null) {
+      if (!mongoose.Types.ObjectId.isValid(quickSaleId)) {
+        return res.status(400).json({
+          message: "Please provide a valid Quick Sale ID."
+        });
+      }
+
+      existingQuickSale = await Order.findOne({
+        _id: quickSaleId,
+        ownerId: req.user._id,
+        orderSource: "Quick Sale"
+      });
+
+      if (!existingQuickSale) {
+        return res.status(404).json({
+          message: "Quick Sale not found."
+        });
+      }
+
+      // The Quick Sale entry form supports one product per transaction.
+      if (existingQuickSale.items.length !== 1) {
+        return res.status(400).json({
+          message: "This Quick Sale cannot be edited using the single-product form."
+        });
+      }
+    }
     const {
       datePurchased,
       productId,
@@ -48,6 +93,15 @@ const createQuickSale = async (req, res) => {
     if (!purchasedDate) {
       return res.status(400).json({
         message: "Please provide a valid date purchased."
+      });
+    }
+
+    // Prevent Quick Sales from being recorded for future dates.
+    const today = getBusinessDate(req.user.timeZone);
+
+    if (datePurchased > today) {
+      return res.status(400).json({
+        message: "Date Purchased cannot be in the future."
       });
     }
 
@@ -101,9 +155,21 @@ const createQuickSale = async (req, res) => {
         (parsedQuantity * normalizedUnitPrice + Number.EPSILON) * 100
       ) / 100;
 
-    // Verify that the product belongs to this owner
-    // and is currently active.
-    const product = await Product.findOne({
+    // Preserve historical product information when the product is unchanged.
+    const originalItem = existingQuickSale?.items[0];
+
+    const isOriginalProduct =
+      originalItem &&
+      String(originalItem.productId) === String(productId);
+
+    // Reuse the historical product when unchanged.
+    // Otherwise, verify ownership and active product status.
+    const product = isOriginalProduct
+      ? {
+          _id: originalItem.productId,
+          name: originalItem.productName
+        }
+      : await Product.findOne({
       _id: productId,
       ownerId: req.user._id,
       isActive: true
@@ -112,6 +178,52 @@ const createQuickSale = async (req, res) => {
     if (!product) {
       return res.status(404).json({
         message: "Product not found."
+      });
+    }
+
+    // Update an existing Quick Sale without creating a new order number.
+    if (existingQuickSale) {
+      const quickSale = await Order.findOneAndUpdate(
+        {
+          _id: existingQuickSale._id,
+          ownerId: req.user._id,
+          orderSource: "Quick Sale",
+          updatedAt: existingQuickSale.updatedAt
+        },
+        {
+          customerId: null,
+          orderDate: purchasedDate,
+
+          items: [
+            {
+              productId: product._id,
+              productName: product.name,
+              quantity: parsedQuantity,
+              unitPrice: normalizedUnitPrice,
+              lineTotal
+            }
+          ],
+
+          orderTotal: lineTotal,
+          paymentStatus: "Paid",
+          paymentDate: purchasedDate
+        },
+        {
+          returnDocument: "after",
+          runValidators: true
+        }
+      );
+
+      if (!quickSale) {
+        return res.status(409).json({
+          message: "This Quick Sale has changed or no longer exists. Please reload it and try again."
+        });
+      }
+
+      // Inventory remains manually managed.
+      return res.status(200).json({
+        message: "Quick Sale updated successfully.",
+        quickSale
       });
     }
 
@@ -151,16 +263,102 @@ const createQuickSale = async (req, res) => {
 
   } catch (error) {
     console.error(
-      "Quick Sale creation failed:",
+      quickSaleId === null
+        ? "Quick Sale creation failed:"
+        : "Quick Sale update failed:",
       error.message
     );
 
     res.status(500).json({
-      message: "Failed to record Quick Sale."
+      message: quickSaleId === null
+        ? "Failed to record Quick Sale."
+        : "Failed to update Quick Sale."
     });
   }
 };
 
+// Create a new Quick Sale using the shared save functionality.
+const createQuickSale = (req, res) => {
+  return saveQuickSale(req, res);
+};
+
+// Update an existing Quick Sale using the shared save functionality.
+const updateQuickSale = (req, res) => {
+  return saveQuickSale(req, res, req.params.id);
+};
+
+// Retrieve an individual Quick Sale for editing.
+const getQuickSaleById = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Please provide a valid Quick Sale ID."
+      });
+    }
+
+    const quickSale = await Order.findOne({
+      _id: req.params.id,
+      ownerId: req.user._id,
+      orderSource: "Quick Sale"
+    });
+
+    if (!quickSale) {
+      return res.status(404).json({
+        message: "Quick Sale not found."
+      });
+    }
+
+    res.json({ quickSale });
+
+  } catch (error) {
+    console.error(
+      "Failed to retrieve Quick Sale:",
+      error.message
+    );
+
+    res.status(500).json({
+      message: "Failed to retrieve Quick Sale."
+    });
+  }
+};
+
+// Delete an individual Quick Sale belonging to the authenticated owner.
+const deleteQuickSale = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        message: "Please provide a valid Quick Sale ID."
+      });
+    }
+
+    const quickSale = await Order.findOneAndDelete({
+      _id: req.params.id,
+      ownerId: req.user._id,
+      orderSource: "Quick Sale"
+    });
+
+    if (!quickSale) {
+      return res.status(404).json({
+        message: "Quick Sale not found."
+      });
+    }
+
+    // Inventory remains manually managed.
+    res.json({
+      message: "Quick Sale deleted successfully."
+    });
+
+  } catch (error) {
+    console.error(
+      "Failed to delete Quick Sale:",
+      error.message
+    );
+
+    res.status(500).json({
+      message: "Failed to delete Quick Sale."
+    });
+  }
+};
 
 const getQuickSaleHistory = async (req, res) => {
   try {
@@ -172,6 +370,15 @@ const getQuickSaleHistory = async (req, res) => {
     if (!start || !end || start > end) {
       return res.status(400).json({
         message: "Please provide a valid start and end date."
+      });
+    }
+
+    // Prevent history requests from including future dates.
+    const today = getBusinessDate(req.user.timeZone);
+
+    if (startDate > today || endDate > today) {
+      return res.status(400).json({
+        message: "Start Date and End Date cannot be in the future."
       });
     }
 
@@ -207,7 +414,16 @@ const getQuickSaleHistory = async (req, res) => {
           productName: { $first: "$items.productName" },
           quantitySold: { $sum: "$items.quantity" },
           moneyReceived: { $sum: "$items.lineTotal" },
-          transactionCount: { $sum: 1 }
+          transactionCount: { $sum: 1 },
+          transactions: {
+            $push: {
+              _id: "$_id",
+              orderNumber: "$orderNumber",
+              quantity: "$items.quantity",
+              unitPrice: "$items.unitPrice",
+              lineTotal: "$items.lineTotal"
+            }
+          }
         }
       },
       {
@@ -218,7 +434,8 @@ const getQuickSaleHistory = async (req, res) => {
           productName: 1,
           quantitySold: 1,
           moneyReceived: { $round: ["$moneyReceived", 2] },
-          transactionCount: 1
+          transactionCount: 1,
+          transactions: 1
         }
       },
       {
@@ -318,6 +535,9 @@ const getQuickSaleYearlyTotals = async (req, res) => {
 
 module.exports = {
   createQuickSale,
+  getQuickSaleById,
+  updateQuickSale,
+  deleteQuickSale,
   getQuickSaleHistory,
   getQuickSaleYearlyTotals
 };

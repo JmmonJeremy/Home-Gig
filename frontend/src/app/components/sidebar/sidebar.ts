@@ -1,8 +1,9 @@
 import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
+import { NavigationEnd, Router, Params } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { CustomerService } from '../../services/customer.service';
+import { QuickSaleReportNavigationService } from '../../services/quick-sale-report-navigation.service';
 
 @Component({
   selector: 'app-sidebar',
@@ -21,7 +22,8 @@ export class Sidebar implements OnInit, OnDestroy {
   constructor(
     private authService: AuthService,
     private router: Router,
-    private customerService: CustomerService
+    private customerService: CustomerService,
+    private quickSaleReportNavigation: QuickSaleReportNavigationService
   ) {}
 
   ngOnInit(): void {
@@ -83,8 +85,76 @@ export class Sidebar implements OnInit, OnDestroy {
     return url === '/orders/new' || /^\/orders\/[^/]+\/edit$/.test(url);
   }
 
+  // Identify the active navigation section within the mobile More menu.
+  get activeMoreSection(): 'customers' | 'products' | 'orders' | null {
+    const section = this.router.url.split(/[?#]/)[0].split('/')[1];
+
+    switch (section) {
+      case 'customers':
+        return 'customers';
+
+      case 'products':
+      case 'inventory':
+        return 'products';
+
+      case 'orders':
+      case 'payments':
+        return 'orders';
+
+      default:
+        return null;
+    }
+  }
+
+  // Identify both the Quick Sale entry form and history view.
+  get isQuickSalePage(): boolean {
+    const url = this.router.url.split(/[?#]/)[0];
+
+    return url === '/quick-sale';
+  }
+
+  // Preserve the current report parameters when navigating
+  // through the regular mobile Reports link.
+  get mobileReportsQueryParams(): Params | null {
+    const url = this.router.url.split(/[?#]/)[0];
+
+    // Preserve the current report selection when the
+    // user taps Reports while already on the Reports page.
+    if (url === '/reports') {
+      return this.router.parseUrl(this.router.url).queryParams;
+    }
+
+    return null;
+  }
+
+  // Request the active Quick Sale component to perform
+  // its existing Export Spreadsheet functionality.
+  requestQuickSaleReport(event: MouseEvent): void {
+    event.preventDefault();
+
+    this.closeMobileMenus();
+
+    this.quickSaleReportNavigation.requestExport();
+  }
+
+  // Identify the Quick Sale entry form, excluding the history view.
+  get isQuickSaleFormPage(): boolean {
+    const urlTree = this.router.parseUrl(this.router.url);
+    const url = this.router.url.split('?')[0];
+
+    return (
+      url === '/quick-sale' &&
+      urlTree.queryParams['view'] !== 'history'
+    );
+  }
+
   get isFormPage(): boolean {
-    return this.isProductFormPage || this.isCustomerFormPage || this.isOrderFormPage;
+    return (
+      this.isProductFormPage ||
+      this.isCustomerFormPage ||
+      this.isOrderFormPage ||
+      this.isQuickSaleFormPage
+    );
   }
 
   get formBackLink(): string {
@@ -96,7 +166,18 @@ export class Sidebar implements OnInit, OnDestroy {
       return '/customers';
     }
 
+  if (this.isQuickSaleFormPage) {
+    return '/quick-sale';
+  }    
+
     return '/orders';
+  }
+
+  // Supply query parameters for form back navigation when needed.
+  get formBackQueryParams(): { view: string } | null {
+    return this.isQuickSaleFormPage
+      ? { view: 'history' }
+      : null;
   }
 
   get mobileFormBackLabel(): string {
@@ -107,6 +188,10 @@ export class Sidebar implements OnInit, OnDestroy {
     if (this.isCustomerFormPage) {
       return 'Customers List';
     }
+
+    if (this.isQuickSaleFormPage) {
+      return 'Quick Sales History';
+    }    
 
     return 'Orders List';
   }

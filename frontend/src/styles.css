@@ -1,4 +1,6 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==================================================
+   GLOBAL PAGE STYLING
+   ================================================== *//* You can add global styles to this file, and also import other style files */
 /* To help things not be wider than the viewport */
 html,
 body {
@@ -11,76 +13,128 @@ body {
 *::after {
   box-sizing: border-box;
 }
-/* Repeating colored buttons: no text outline */
-.hg-export {
-  background-color: #8b5a2b !important;
-  color: white !important;
-}
-
-.hg-save {
-  background-color: #198754 !important;
-  color: white !important;
-}
-
-.hg-delete {
-  background-color: #dc3545 !important;
-  color: white !important;
-}
-
-.hg-cancel {
-  background-color: #6c757d !important;
-  color: white !important;
-}
-/* Repeating colored buttons: with text outline */
-.hg-add-order {
-  background-color: #0d6efd;
-  color: white;
-  font-weight: 600;
-  border: none;  border: 1px solid #161616;
-  text-shadow:
-    -1px -1px 0 #161616,
-     1px -1px 0 #161616,
-    -1px  1px 0 #161616,
-     1px  1px 0 #161616;
-}
-
-.hg-add-order:hover {
-  background-color: #0b5ed7;
-  color: white;
-}
-
+/* ==================================================
+   CUSTOM BUTTON COLORS
+   ================================================== */
+/* Purple Add Customer button color. */
 .hg-add-customer {
-  background-color: #7d3c98;
-  color: white;
-  font-weight: 600;
-  border: none;  border: 1px solid #161616;
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #7d3c98;
+
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #6c3483;
+
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #64307a;
+
+  --bs-btn-focus-shadow-rgb: 145, 89, 167;
+
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #7d3c98;
+}
+
+/* Yellow Add Product button color. */
+.hg-product-add {
+  letter-spacing: 0.13em;
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #f4c542;
+
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #f2bd2c;
+
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #e5af20;
+
+  --bs-btn-focus-shadow-rgb: 246, 206, 94;
+
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #f4c542;
+}
+
+/* Light blue Quick Sale buttons with white outlined text. */
+.hg-quick-sale {
+  --bs-btn-color: #17365d;
+  --bs-btn-bg: #87ceeb;
+  --bs-btn-border-color: #17365d;
+  --bs-btn-font-weight: 700;
+
+  --bs-btn-hover-color: #17365d;
+  --bs-btn-hover-bg: #6bbbdc;
+  --bs-btn-hover-border-color: #17365d;
+
+  --bs-btn-active-color: #17365d;
+  --bs-btn-active-bg: #5aa8ca;
+  --bs-btn-active-border-color: #17365d;
+
+  --bs-btn-focus-shadow-rgb: 23, 54, 93;
+
+  --bs-btn-disabled-color: #17365d;
+  --bs-btn-disabled-bg: #87ceeb;
+  --bs-btn-disabled-border-color: #17365d;
+
   text-shadow:
-    -1px -1px 0 #161616,
-     1px -1px 0 #161616,
-    -1px  1px 0 #161616,
-     1px  1px 0 #161616;
+    -1px -1px 0 white,
+     1px -1px 0 white,
+    -1px  1px 0 white,
+     1px  1px 0 white;
 }
 
-.hg-add-customer:hover {
-  background-color: #6c3483;
-  color: white;
-}
+/* Lighter Brown Spreadsheet navigation button 
+   without outlined text & border. */
+.hg-export {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #8b5a2b;
+  --bs-btn-border-color: #8b5a2b;
 
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #764d25;
+  --bs-btn-hover-border-color: #6f4822;
+
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #6f4822;
+  --bs-btn-active-border-color: #684420;
+
+  --bs-btn-focus-shadow-rgb: 156, 115, 75;
+
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #8b5a2b;
+  --bs-btn-disabled-border-color: #8b5a2b;
+} 
+
+/* Darker Brown spreadsheet generation button.
+   Will use .btn.hg-primary-action for outlining*/
 .hg-export-spreadsheet {
-  background-color: #6d4c41;
-  color: white;
-  font-weight: 600;
-  border: none;  border: 1px solid #161616;
+  --bs-btn-color: #fff;
+  --bs-btn-bg: #6d4c41;
+
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: #5d4037;
+
+  --bs-btn-active-color: #fff;
+  --bs-btn-active-bg: #573d34;
+
+  --bs-btn-focus-shadow-rgb: 131, 103, 94;
+
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #6d4c41;
+}
+
+/* ==================================================
+   SHARED BUTTON STYLING
+   ================================================== */
+/* Primary page action buttons with outlined text. */
+.btn.hg-primary-action {
+  --bs-btn-font-weight: 600;
+  --bs-btn-border-color: #161616;
+  --bs-btn-hover-border-color: #161616;
+  --bs-btn-active-border-color: #161616;
+  --bs-btn-disabled-border-color: #161616;
+
   text-shadow:
     -1px -1px 0 #161616,
      1px -1px 0 #161616,
     -1px  1px 0 #161616,
      1px  1px 0 #161616;
-}
-
-.hg-export-spreadsheet:hover {
-  background-color: #5d4037;
-  color: white;
 }
 
 .btn-link { 

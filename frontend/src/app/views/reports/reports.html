@@ -6,59 +6,736 @@
 
     <div class="reports-content w-100">
 
-      <!-- Google Sheets Connection -->
+      <!-- Top Spreadsheet Export Actions -->
+      <div class="d-flex flex-column flex-sm-row flex-wrap gap-2 mb-4">
+
+        <!-- CSV Export -->
+        <button
+          type="button"
+          class="btn hg-export-spreadsheet hg-primary-action"
+          (click)="generateSpreadsheet()"
+          [disabled]="isGenerateSpreadsheetDisabled"
+        >
+          {{ isGenerating ? 'Generating...' : 'Generate Spreadsheet' }}
+        </button>
+
+        <!-- Google Sheets Export -->
+        <button
+          type="button"
+          class="btn btn-success hg-primary-action"
+          (click)="exportForGoogleSheets()"
+          [disabled]="isGoogleSheetsExportDisabled"
+        >
+          <i class="bi bi-file-earmark-spreadsheet me-2"></i>
+          {{ isExportingGoogleSheets
+              ? 'Exporting to Google Sheets...'
+              : sheetDestination === 'existing'
+                ? 'Add to Existing Google Sheet'
+                : 'Export to Google Sheets' }}
+        </button>
+
+      </div>
+
+      <!-- Google Sheets Configuration -->
       <div class="card shadow-sm mb-4">
-        <div class="card-body">
-          <div class="d-flex flex-column flex-md-row
-                      align-items-md-center justify-content-between gap-3">
-
-            <div>
-              <h2 class="h5 fw-bold mb-2">GOOGLE SHEETS CONNECTION</h2>
-
-              @if (isCheckingGoogleStatus) {
-                <p class="text-muted mb-0">
-                  Checking Google account connection...
-                </p>
-              } @else if (googleConnected) {
-                <p class="text-success mb-0">
-                  <i class="bi bi-check-circle-fill me-2"></i>
-                  Google Account Connected
-                </p>
-              } @else {
-                <p class="text-muted mb-0">
-                  Connect your Google account to export directly to Google Sheets.
-                </p>
-              }
-
-              @if (googleConnectionMessage) {
-                <p class="text-success mt-2 mb-0" role="status">
-                  {{ googleConnectionMessage }}
-                </p>
-              }
-
-              @if (googleConnectionError) {
-                <p class="text-danger mt-2 mb-0" role="alert">
-                  {{ googleConnectionError }}
-                </p>
-              }
-            </div>
+        <div class="card-body google-sheets-configuration">
+          <div class="d-flex align-items-center gap-2 mb-3">
+            <h2 class="h5 fw-bold mb-0">
+              GOOGLE SHEETS CONFIGURATION
+            </h2>
 
             <button
               type="button"
-              class="btn btn-success"
-              (click)="connectGoogleAccount()"
-              [disabled]="isCheckingGoogleStatus || isConnectingGoogle"
+              class="btn btn-link text-success p-0 fs-5 lh-1"
+              title="Google Sheets Account Information"
+              aria-label="Google Sheets Account Information"
+              aria-haspopup="dialog"
+              (click)="googleSheetsInformationDialog.showModal()"
             >
-              {{ isConnectingGoogle
-                  ? 'Connecting...'
-                  : googleConnected
-                    ? 'Reconnect Google Account'
-                    : 'Connect Google Account' }}
+              <i class="bi bi-info-circle" aria-hidden="true"></i>
             </button>
-
           </div>
-        </div>
-      </div>
+          <dialog
+            #googleSheetsInformationDialog
+            class="google-sheets-information-dialog border-0 rounded-3 shadow p-0"
+            aria-labelledby="googleSheetsInformationTitle"
+          >
+            <div class="modal-content p-4 p-md-5">
+
+              <!-- Dialog heading -->
+              <div class="modal-header">
+                <h2
+                  class="modal-title fs-5 fw-bold"
+                  id="googleSheetsInformationTitle"
+                >
+                  <i class="bi bi-info-circle text-success me-2"></i>
+                  Google Sheets Account Information
+                </h2>
+
+                <button
+                  type="button"
+                  class="btn-close"
+                  aria-label="Close"
+                  (click)="googleSheetsInformationDialog.close()"
+                ></button>
+              </div>
+
+              <!-- Dialog message -->
+              <div class="modal-body">
+                <p>
+                  If the Google account signed into your browser differs
+                  from the account connected to Home Gig, Google may
+                  cause your account's Google Sheets link to open Google
+                  Sheets using your browser's active Google account instead.
+                </p>
+
+                <p>
+                  To resolve this, you may need to switch to the Google
+                  account connected to Home Gig in your browser.
+                </p>
+
+                <p class="mb-0">
+                  <strong>This does not affect spreadsheet uploads,</strong>
+                  which use the Google account connected to Home Gig
+                  regardless of which account is active in your browser.
+                </p>
+              </div>
+
+              <!-- Dialog footer -->
+              <div class="modal-footer">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="googleSheetsInformationDialog.close()"
+                >
+                  Close
+                </button>
+              </div>
+
+            </div>
+          </dialog>
+          <div class="google-sheets-configuration-layout d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div class="google-account-group d-flex gap-2">
+              <div class="google-account-status" aria-live="polite"> 
+                @if (isCheckingGoogleStatus) {
+                  <p class="text-muted mb-0">
+                    Checking Google account connection...
+                  </p>
+                } @else if (googleConnected) {
+                  <div class="d-flex align-items-center justify-content-end text-success">
+                    <i class="bi bi-check-circle-fill fs-4 me-2"></i>
+                    <div class="text-center text-success">                      
+                      @if (googleAccountEmail) {
+                        <p class="small lh-1 mb-0 mt-1 text-decoration-underline link-offset-2">
+                          {{ googleAccountEmail }}
+                        </p>
+                      }                   
+                      <p class="mb-0">                      
+                        Google Account Connected
+                      </p>
+                    </div>
+                  </div>
+                } @else {
+                  <p class="text-muted mb-0">
+                    Connect your Google account to export directly to Google Sheets.
+                  </p>
+                }
+
+                @if (googleConnectionMessage) {
+                  <p class="text-success mt-2 mb-0" role="status">
+                    {{ googleConnectionMessage }}
+                  </p>
+                }
+
+                @if (googleConnectionError) {
+                  <p class="text-danger mt-2 mb-0" role="alert">
+                    {{ googleConnectionError }}
+                  </p>
+                }
+              </div>
+              <div class="d-inline-flex align-items-stretch gap-1 google-account-actions">
+                <button
+                  type="button"
+                  class="btn btn-success google-account-button text-nowrap"
+                  (click)="connectGoogleAccount()"
+                  [disabled]="isCheckingGoogleStatus ||
+                              isConnectingGoogle ||
+                              isExportingGoogleSheets ||
+                              isRenamingGoogleSpreadsheet ||
+                              isUpdatingGoogleSheetsConfiguration ||
+                              isDestinationEditorOpen ||
+                              pendingDeleteDestinationId !== null"
+                >
+                  {{ isConnectingGoogle
+                      ? 'Connecting...'
+                      : googleConnected
+                        ? 'Reconnect Google Account'
+                        : 'Connect Google Account' }}
+                </button>
+                @if (googleConnected) {
+                  <a
+                    [href]="googleSheetsHomeUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-success d-inline-flex align-items-center justify-content-center"
+                    title="Open Google Sheets"
+                    aria-label="Open Google Sheets in a new tab"
+                  >
+                    <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                  </a>
+                }
+              </div>
+            </div>
+            <!-- Google Spreadsheet Destination Type -->
+            <div class="google-spreadsheet-group d-flex gap-2">
+
+              <span class="google-spreadsheet-label text-muted" id="googleSpreadsheetLabel">
+                Google Spreadsheet:
+              </span>
+
+              <div class="google-spreadsheet-controls d-flex align-items-center gap-2">
+
+                <div
+                  class="google-spreadsheet-options d-flex flex-nowrap gap-2"
+                  role="radiogroup"
+                  aria-labelledby="googleSpreadsheetLabel"
+                >
+                <div class="d-flex gap-2 google-spreadsheet-option">
+                  <div class="form-check mb-0">
+                    <input
+                      class="form-check-input"
+                      type="radio"
+                      id="googleSpreadsheetNew"
+                      name="googleSpreadsheetDestination"
+                      value="new"
+                      [(ngModel)]="sheetDestination"
+                      (ngModelChange)="onSheetDestinationChange()"
+                      [disabled]="
+                        areDestinationControlsDisabled ||
+                        isDestinationEditorOpen ||
+                        pendingDeleteDestinationId !== null
+                      "
+                    />
+
+                    <label
+                      class="form-check-label"
+                      for="googleSpreadsheetNew"
+                    >
+                      New
+                    </label>
+                  </div>
+                  @if (googleSheetsConfigurationLoaded) {
+
+                    @if (defaultDestination === 'new') {
+
+                      <span class="small text-primary text-nowrap">
+                        (Default)
+                      </span>
+
+                    } @else if (
+                      !isDestinationEditorOpen &&
+                      pendingDeleteDestinationId === null
+                    ) {
+
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-dark rounded-pill google-destination-default-button"
+                        (click)="setDestinationAsDefault('new')"
+                        [disabled]="areDestinationControlsDisabled"
+                      >
+                        Set as Default
+                      </button>
+
+                    }
+
+                  }
+                </div>
+                <div class="d-flex gap-2 google-spreadsheet-option">
+                  <div class="form-check mb-0">
+                    <input
+                      class="form-check-input"
+                      type="radio"
+                      id="googleSpreadsheetExisting"
+                      name="googleSpreadsheetDestination"
+                      value="existing"
+                      [(ngModel)]="sheetDestination"
+                      (ngModelChange)="onSheetDestinationChange()"
+                      [disabled]="
+                        areDestinationControlsDisabled ||
+                        isDestinationEditorOpen ||
+                        pendingDeleteDestinationId !== null
+                      "
+                    />
+
+                    <label
+                      class="form-check-label"
+                      for="googleSpreadsheetExisting"
+                    >
+                      Existing
+                    </label>
+                  </div>
+                  @if (googleSheetsConfigurationLoaded) {
+
+                    @if (defaultDestination === 'existing') {
+
+                      <span class="small text-primary text-nowrap">
+                        (Default)
+                      </span>
+
+                    } @else if (
+                      !isDestinationEditorOpen &&
+                      pendingDeleteDestinationId === null
+                    ) {
+
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-dark rounded-pill google-destination-default-button"
+                        (click)="setDestinationAsDefault('existing')"
+                        [disabled]="
+                          areDestinationControlsDisabled ||
+                          savedDestinations.length === 0
+                        "
+                      >
+                        Set as Default
+                      </button>
+
+                    }
+
+                  }
+                </div>
+              </div>               
+
+              </div>
+
+            </div>
+
+          </div> <!-- google-sheets-configuration-layout -->
+          <!-- Saved Google Spreadsheet Destination -->
+          @if (sheetDestination === 'existing') {
+
+            <div class="border-top mt-3 pt-3">
+              @if (!isDestinationEditorOpen) {
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2 report-default-heading">
+                <label
+                  id="savedGoogleSpreadsheetLabel"
+                  for="savedGoogleSpreadsheet"
+                  class="form-label mb-0 text-muted"
+                >
+                  Saved Google Spreadsheet:
+                </label>
+
+                @if (
+                  googleSheetsConfigurationLoaded &&
+                  !isDestinationEditorOpen &&
+                  pendingDeleteDestinationId === null &&
+                  selectedSavedDestinationId
+                ) {
+                  @if (isCurrentSavedDestinationDefault) {
+
+                    <span class="small text-primary text-nowrap flex-grow-1 text-center">
+                      (Default)
+                    </span>
+
+                  } @else {
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-dark rounded-pill google-destination-default-button text-nowrap flex-grow-1"
+                      (click)="setSavedDestinationAsDefault()"
+                      [disabled]="areDestinationControlsDisabled"
+                    >
+                      Set as Default
+                    </button>
+
+                  }
+                }
+
+                </div>
+              <div class="d-flex flex-wrap gap-2 report-selection-row">
+
+                <!-- Custom Saved Google Spreadsheet Dropdown -->
+                <div class="google-saved-destination-select flex-grow-1 report-selection-group">
+
+                  <div class="d-flex gap-2 report-selection-controls">
+
+                    <div
+                      class="dropdown flex-grow-1 google-destination-dropdown"
+                      (focusout)="onSavedDestinationFocusOut($event)"
+                      (keydown.escape)="closeSavedDestinationDropdown()"
+                    >
+
+                      <button
+                        id="savedGoogleSpreadsheet"
+                        type="button"
+                        class="form-select text-start w-100"
+                        aria-labelledby="savedGoogleSpreadsheetLabel savedGoogleSpreadsheetValue"
+                        aria-controls="savedGoogleSpreadsheetOptions"
+                        [attr.aria-expanded]="isSavedDestinationDropdownOpen"
+                        [attr.title]="
+                          selectedSavedDestination
+                            ? selectedSavedDestination.worksheetName +
+                              ' (' + selectedSavedDestination.spreadsheetUrl + ')'
+                            : null
+                        "
+                        (click)="toggleSavedDestinationDropdown()"
+                        [disabled]="
+                          areDestinationControlsDisabled ||
+                          isDestinationEditorOpen ||
+                          pendingDeleteDestinationId !== null
+                        "
+                      >
+
+                        <span
+                          id="savedGoogleSpreadsheetValue"
+                          class="google-destination-display d-flex align-items-center"
+                        >
+
+                          @if (selectedSavedDestination; as destination) {
+
+                            <span class="google-destination-name text-truncate">
+                              {{ destination.worksheetName }}
+                            </span>
+
+                            <span class="google-destination-url text-muted text-truncate">
+                              ({{ destination.spreadsheetUrl }})
+                            </span>
+
+                          } @else {
+
+                            <span class="text-truncate">
+                              Select a saved Google Spreadsheet
+                            </span>
+
+                          }
+
+                        </span>
+
+                      </button>
+
+                      <!-- Saved Spreadsheet Options -->
+                      <div
+                        id="savedGoogleSpreadsheetOptions"
+                        class="dropdown-menu w-100 shadow-sm"
+                        [class.show]="isSavedDestinationDropdownOpen"
+                      >
+
+                        @for (destination of savedDestinations; track destination._id) {
+                          <div class="d-flex align-items-start">
+
+                          <button
+                            type="button"
+                            class="dropdown-item py-2 text-wrap text-break flex-grow-1 w-auto"
+                            [class.active]="
+                              destination._id === selectedSavedDestinationId
+                            "
+                            [attr.aria-current]="
+                              destination._id === selectedSavedDestinationId
+                                ? 'true'
+                                : null
+                            "
+                            (click)="selectSavedDestination(destination._id)"
+                          >
+
+                            <span class="d-block fw-semibold">
+                              {{ destination.worksheetName }}
+                            </span>
+
+                            <span class="d-none d-md-block small text-break">
+                              ({{ destination.spreadsheetUrl }})
+                            </span>
+
+                          </button>
+
+                          <!-- Mobile spreadsheet URL information -->
+                          <button
+                            type="button"
+                            class="btn btn-link text-secondary d-md-none flex-shrink-0 px-2 py-2"
+                            [attr.aria-label]="'View spreadsheet URL for ' + destination.worksheetName"
+                            [attr.aria-expanded]="expandedSavedDestinationUrlId === destination._id"
+                            [attr.aria-controls]="'destination-url-' + destination._id"
+                            (click)="expandedSavedDestinationUrlId =
+                              expandedSavedDestinationUrlId === destination._id
+                                ? null
+                                : destination._id"
+                          >
+                            <i class="bi bi-info-circle" aria-hidden="true"></i>
+                          </button>
+
+                          </div>
+                          
+                          <!-- Expanded mobile spreadsheet URL -->
+                          @if (expandedSavedDestinationUrlId === destination._id) {
+                            <div
+                              [id]="'destination-url-' + destination._id"
+                              class="d-md-none bg-light border-top border-bottom px-3 py-2"
+                            >
+                              <div class="small text-muted">
+                                Spreadsheet URL:
+                              </div>
+
+                              <div class="small text-break">
+                                {{ destination.spreadsheetUrl }}
+                              </div>
+                            </div>
+                          }
+                        } @empty {
+
+                          <span class="dropdown-item-text text-muted">
+                            No saved Google Spreadsheets.
+                          </span>
+
+                        }
+
+                      </div>
+
+                    </div>
+
+                    <!-- Spreadsheet Information and External Link -->
+                    @if (selectedSavedDestination; as destination) {
+                      <div class="d-flex gap-2 report-selection-icons">
+                        <a
+                          class="btn btn-outline-secondary google-destination-icon-button"
+                          [href]="destination.spreadsheetUrl"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="Open Google Spreadsheet"
+                          aria-label="Open Google Spreadsheet in a new tab"
+                        >
+                          <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+                        </a>
+
+                        <button
+                          type="button"
+                          class="btn btn-outline-secondary google-destination-icon-button"
+                          title="View full worksheet name and spreadsheet URL"
+                          aria-label="View full spreadsheet information"
+                          aria-controls="savedGoogleSpreadsheetDetails"
+                          [attr.aria-expanded]="showSavedDestinationDetails"
+                          (click)="toggleSavedDestinationDetails()"
+                        >
+                          <i class="bi bi-info-circle" aria-hidden="true"></i>
+                        </button>
+                      </div>
+
+                    }
+
+                  </div>
+
+                </div>
+
+                <!-- Saved Destination Action Buttons -->
+                @if (
+                  googleSheetsConfigurationLoaded &&
+                  !isDestinationEditorOpen &&
+                  pendingDeleteDestinationId === null
+                ) {
+
+                  <div class="d-flex flex-wrap gap-2 report-selection-actions">
+
+                    @if (selectedSavedDestinationId) {
+
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-danger text-nowrap"
+                        (click)="requestDeleteDestination()"
+                        [disabled]="areDestinationControlsDisabled"
+                      >
+                        Delete
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary text-nowrap"
+                        (click)="openEditDestination()"
+                        [disabled]="areDestinationControlsDisabled"
+                      >
+                        Edit
+                      </button>
+
+                    }
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-success text-nowrap"
+                      (click)="openNewDestination()"
+                      [disabled]="areDestinationControlsDisabled"
+                    >
+                      New
+                    </button>
+
+                  </div>
+
+                }
+              </div>
+
+              <!-- Full Saved Google Spreadsheet Information -->
+              @if (showSavedDestinationDetails && selectedSavedDestination) {
+
+                <div
+                  id="savedGoogleSpreadsheetDetails"
+                  class="border rounded bg-light mt-3 p-3"
+                >
+
+                  <div class="d-flex justify-content-between align-items-start">
+
+                    <span class="fw-semibold">
+                      Worksheet Name:
+                    </span>
+
+                    <button
+                      type="button"
+                      class="btn-close"
+                      aria-label="Close spreadsheet information"
+                      (click)="showSavedDestinationDetails = false"
+                    ></button>
+
+                  </div>
+
+                  <p class="text-break mt-1 mb-3">
+                    {{ selectedSavedDestination.worksheetName }}
+                  </p>
+
+                  <div class="fw-semibold mb-1">
+                    Google Spreadsheet URL:
+                  </div>
+
+                  <a
+                    class="text-break"
+                    [href]="selectedSavedDestination.spreadsheetUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {{ selectedSavedDestination.spreadsheetUrl }}
+                    <i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i>
+                  </a>
+
+                </div>
+
+              }
+              <!-- Optional timestamp for existing spreadsheets -->
+              <div class="form-check mt-3">
+                <input
+                  type="checkbox"
+                  class="form-check-input"
+                  id="includeHomeGigTimestamp"
+                  name="includeHomeGigTimestamp"
+                  [(ngModel)]="includeHomeGigTimestamp"
+                  [disabled]="areDestinationControlsDisabled"
+                >
+
+                <label
+                  class="form-check-label"
+                  for="includeHomeGigTimestamp"
+                >
+                  Include Home Gig timestamp
+                </label>
+              </div>
+            } <!-- Closes the !isDestinationEditorOpen conditional -->
+
+            <!-- Google Spreadsheet Destination Editor -->
+            @if (isDestinationEditorOpen) {
+
+              <h3 class="h6 fw-bold mb-3">
+                {{ isCreatingNewDestination
+                    ? 'Create New Google Spreadsheet Destination'
+                    : 'Edit Google Spreadsheet Destination' }}
+              </h3>
+
+              <div class="mb-3">
+
+                <label
+                  for="destinationUrlInput"
+                  class="form-label"
+                >
+                  Google Spreadsheet URL:
+                </label>
+
+                <input
+                  id="destinationUrlInput"
+                  name="destinationUrlInput"
+                  type="url"
+                  class="form-control"
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  [(ngModel)]="destinationUrlInput"
+                  [disabled]="isUpdatingGoogleSheetsConfiguration"
+                  required
+                />
+
+              </div>
+
+              <div class="mb-3">
+
+                <label
+                  for="destinationWorksheetInput"
+                  class="form-label"
+                >
+                  Worksheet Name:
+                </label>
+
+                <input
+                  id="destinationWorksheetInput"
+                  name="destinationWorksheetInput"
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="destinationWorksheetInput"
+                  [disabled]="isUpdatingGoogleSheetsConfiguration"
+                  required
+                />
+
+              </div>
+
+              <!-- Destination Editor Messages -->
+              @if (destinationError && !isDestinationEditorOpen) {
+                <p class="text-danger mb-2" role="alert">
+                  {{ destinationError }}
+                </p>
+              }
+              <!-- Destination Editor Buttons -->
+              <div class="d-flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  class="btn btn-success"
+                  (click)="saveDestination()"
+                  [disabled]="!canSaveDestination"
+                >
+                  {{ isUpdatingGoogleSheetsConfiguration
+                      ? 'Saving...'
+                      : 'Save Destination' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="cancelDestinationEditor()"
+                  [disabled]="isUpdatingGoogleSheetsConfiguration"
+                >
+                  Cancel
+                </button>
+
+              </div>
+            }
+            </div>
+          }
+          @if (isLoadingGoogleSheetsConfiguration) {
+            <p class="text-muted mt-3 mb-0" role="status">
+              Loading Google Sheets configuration...
+            </p>
+          }
+
+          @if (destinationMessage) {
+            <p class="text-success mt-3 mb-0" role="status">
+              <i class="bi bi-check-circle-fill me-1"></i>
+              {{ destinationMessage }}
+            </p>
+          }
+
+          @if (destinationError) {
+            <p class="text-danger mt-3 mb-0" role="alert">
+              {{ destinationError }}
+            </p>
+          }
+        </div> <!-- card-body google-sheets-configuration -->
+      </div> <!-- card -->
 
       <!-- Report Configuration -->
       <div class="card shadow-sm mb-4">
@@ -69,12 +746,13 @@
               id="reportType"
               name="reportType"
               class="form-select"
-              [(ngModel)]="reportType"
+              [(ngModel)]="reportType"              
               (ngModelChange)="onReportTypeChange()"
+              [disabled]="isLoadingBusinessTimeZone"
             >
-              <option>Orders &amp; Payments</option>
               <option>Quick Sales</option>
-              <option>Orders &amp; Payments + Quick Sales</option>
+              <option>Orders &amp; Payments</option>              
+              <option>Quick Sales + Orders &amp; Payments</option>
             </select>
           </div>
 
@@ -91,50 +769,459 @@
           </div>
 
           <div class="mb-3">
-            <label for="startDate" class="form-label text-muted">
-              Start Date:
-              <span class="small text-primary">{{ startDateDefaultLabel }}</span>
-            </label>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <label for="startDate" class="form-label text-muted mb-0">
+                Start Date:              
+              </label>
+              @if (defaultStartDate) {
+                @if (startDate === defaultStartDate) {
+
+                  <span class="small text-primary mw-100">
+                    (Default is {{ startDateDefaultDescription }})
+                  </span>
+
+                } @else {
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark rounded-pill google-destination-default-button mw-100"
+                    (click)="returnToDefaultDate('start')"
+                    [disabled]="isLoadingDefaultDates || isLoadingBusinessTimeZone"
+                  >
+                    Return to Default of {{ startDateDefaultDescription }}
+                  </button>
+
+                }
+              }
+            </div>
+
             <input
               id="startDate"
               name="startDate"
               type="date"
               class="form-control"
               [(ngModel)]="startDate"
+              [max]="getTodayInputValue()"
               (ngModelChange)="onReportDateChange()"
-              [disabled]="isLoadingDefaultDates"
+              [disabled]="isLoadingDefaultDates || isLoadingBusinessTimeZone"
             />
           </div>
 
-          <div class="mb-0">
-            <label for="endDate" class="form-label text-muted">
-              End Date:
-              <span class="small text-primary">{{ endDateDefaultLabel }}</span>
-            </label>
+          <div class="mb-3">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <label for="endDate" class="form-label text-muted mb-0">
+                End Date:             
+              </label>
+              @if (defaultEndDate) {
+                @if (endDate === defaultEndDate) {
+
+                  <span class="small text-primary mw-100">
+                    (Default is {{ endDateDefaultDescription }})
+                  </span>
+
+                } @else {
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark rounded-pill google-destination-default-button mw-100"
+                    (click)="returnToDefaultDate('end')"
+                    [disabled]="isLoadingDefaultDates || isLoadingBusinessTimeZone"
+                  >
+                    Return to Default of {{ endDateDefaultDescription }}
+                  </button>
+
+                }
+              }
+            </div>
+
             <input
               id="endDate"
               name="endDate"
               type="date"
               class="form-control"
               [(ngModel)]="endDate"
+              [max]="getTodayInputValue()"
               (ngModelChange)="onReportDateChange()"
-              [disabled]="isLoadingDefaultDates"
+              [disabled]="isLoadingDefaultDates || isLoadingBusinessTimeZone"
             />
           </div>
 
-          @if (isLoadingDefaultDates) {
+          <!-- Spreadsheet Format Selection -->
+          <div class="mb-0">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2 report-default-heading">
+              <label for="savedFormat" class="form-label text-muted mb-0">
+                Spreadsheet Format:
+              </label>
+              @if (!isFormatEditorOpen && !isLoadingExportFormats && selectedFormatId) {
+
+                @if (isSelectedFormatDefault) {
+
+                  <span class="small text-primary text-nowrap flex-grow-1 text-center">
+                    (Default)
+                  </span>
+
+                } @else {
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-dark rounded-pill google-destination-default-button text-nowrap flex-grow-1"
+                    (click)="setSelectedFormatAsDefault()"
+                    [disabled]="isLoadingExportFormats ||
+                                isSavingFormat ||
+                                isRestoringOriginal ||
+                                isFormatEditorOpen ||
+                                !selectedFormatId ||
+                                isGenerating ||
+                                isExportingGoogleSheets"
+                  >
+                    Set as Default
+                  </button>
+
+                }
+
+              }
+
+              </div>
+
+            <div class="d-flex flex-wrap gap-2 report-selection-row">
+
+              <select
+                id="savedFormat"
+                name="savedFormat"
+                class="form-select report-selection-group"
+                [class.format-editor-active]="isFormatEditorOpen"
+                [ngModel]="isFormatEditorOpen ? '__editing__' : selectedFormatId"
+                (ngModelChange)="clearFormatMessages(); onSavedFormatChange($event)"
+                [disabled]="isLoadingExportFormats ||
+                            isSavingFormat ||
+                            isFormatEditorOpen ||
+                            isGenerating ||
+                            isExportingGoogleSheets"
+              >
+                @if (isFormatEditorOpen) {
+                  <option value="__editing__" disabled>
+                    {{ isCreatingNewFormat
+                        ? 'Format Being Created'
+                        : 'Format Being Edited' }}
+                  </option>
+                }
+
+                <option value="original">Factory Setting</option>
+
+                @for (format of savedFormatsForReportType; track format._id) {
+                  <option [value]="format._id">
+                    {{ format.formatName }}
+                  </option>
+                }
+              </select>             
+              <div class="d-flex flex-wrap gap-2 report-selection-actions">
+                @if (hasSavedFormatSelected && !isFormatEditorOpen) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary text-nowrap"
+                    (click)="editSelectedFormat()"
+                    [disabled]="isLoadingExportFormats ||
+                                isSavingFormat ||
+                                isDeletingFormat ||
+                                isRestoringOriginal ||
+                                isGenerating ||
+                                isExportingGoogleSheets"
+                  >
+                    Edit
+                  </button>
+                }
+
+                @if (!isFormatEditorOpen) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-success text-nowrap"
+                    (click)="startNewFormat()"
+                    [disabled]="isLoadingExportFormats ||
+                                isSavingFormat ||
+                                isFormatEditorOpen ||
+                                isGenerating ||
+                                isExportingGoogleSheets"
+                  >
+                    Create New Format
+                  </button>
+                }
+
+                @if (hasSavedFormatSelected && !isFormatEditorOpen) {
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-danger text-nowrap"
+                    (click)="deleteSelectedSpreadsheetExportFormat()"
+                    [disabled]="isLoadingExportFormats ||
+                                isSavingFormat ||
+                                isDeletingFormat ||
+                                isRestoringOriginal ||
+                                isGenerating ||
+                                isExportingGoogleSheets"
+                  >
+                    Delete
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Display the preview when the format editor is closed. -->
+            @if (!isFormatEditorOpen && !isLoadingExportFormats) {
+              <div class="mt-3">
+                <ng-container
+                  *ngTemplateOutlet="spreadsheetFormatPreview">
+                </ng-container>
+              </div>
+            }
+
+          </div>
+
+          @if (isLoadingDefaultDates && !isFormatEditorOpen) {
             <p class="text-muted mt-3 mb-0">
               Loading default report dates...
             </p>
           }
 
-          @if (defaultDatesError) {
+          @if (defaultDatesError && !isFormatEditorOpen) {
             <p class="text-danger mt-3 mb-0" role="alert">
               {{ defaultDatesError }}
             </p>
           }
+
+          @if (formatMessage && !isFormatEditorOpen) {
+            <p class="text-success mt-2 mb-0" role="status">
+              <i class="bi bi-check-circle-fill me-1"></i>
+              {{ formatMessage }}
+            </p>
+          }
+
+          @if (formatError && !isFormatEditorOpen) {
+            <p class="text-danger mt-2 mb-0" role="alert">
+              {{ formatError }}
+            </p>
+          }      
+          
+          @if (isLoadingExportFormats && !isFormatEditorOpen) {
+            <p class="text-muted mt-2 mb-0">
+              Loading saved spreadsheet formats...
+            </p>
+          }
         </div>
       </div>
+
+      <!-- SPREADSHEET FORMAT Customization -->
+      @if (isFormatEditorOpen) {
+        <div class="card shadow-sm mb-4">
+          <div class="card-body">
+
+            <h2 class="h5 fw-bold mb-3">SPREADSHEET FORMAT</h2>
+
+            <!-- Display the preview inside the format editor. -->
+            <ng-container
+              *ngTemplateOutlet="spreadsheetFormatPreview">
+            </ng-container>
+
+            <!-- Format Name -->
+            <div class="mb-3">
+              <label for="formatName" class="form-label text-muted">
+                Format Name:
+              </label>
+
+              <input
+                id="formatName"
+                name="formatName"
+                type="text"
+                class="form-control"
+                [(ngModel)]="formatName"
+                (ngModelChange)="markFormatAsModified()"
+                maxlength="100"
+                placeholder="Enter a name for this format"
+              />
+            </div>
+
+            <!-- Column Customization -->
+            <div class="mb-3">
+
+              <div class="d-flex flex-column flex-sm-row
+                          justify-content-between align-items-sm-center gap-2 mb-2">
+
+                <h3 class="h6 fw-bold mb-0">COLUMN CUSTOMIZATION</h3>
+
+                @if (isSelectedFormatDefault) {
+                  <span class="badge bg-success-subtle text-success">
+                    Default Format
+                  </span>
+                } @else if (isOriginalFormatSelected) {
+                  <span class="badge bg-secondary-subtle text-secondary">
+                    Original Format
+                  </span>
+                } @else {
+                  <span class="badge bg-secondary-subtle text-secondary">
+                    Saved Format
+                  </span>
+                }
+
+              </div>
+              
+                <p class="text-muted small mb-3">
+                  Select which columns to include and customize their headings.
+                  Drag the column handles or use the arrow buttons to change
+                  their order in your spreadsheet.
+                  These settings apply to spreadsheet downloads and
+                  Google Sheets exports.
+                </p>
+
+                <!-- Selected Report Type Columns -->
+                <h3 class="h6 fw-bold mt-4 mb-2">
+                  {{ reportType | uppercase }}
+                </h3>
+
+                <div
+                  class="list-group mb-4 spreadsheet-column-list"
+                  cdkDropList
+                  [cdkDropListData]="activeColumns"
+                  [cdkDropListDisabled]="isSavingFormat"
+                  (cdkDropListDropped)="dropColumn($event)"
+                >
+
+                  @for (column of activeColumns; track column.key; let i = $index) {
+
+                    <div class="list-group-item spreadsheet-column-item" cdkDrag>
+                      <div class="row align-items-center g-2">
+                        <!-- Column drag handle -->
+                        <div class="col-auto">
+                          <span
+                            class="spreadsheet-column-drag-handle"
+                            cdkDragHandle
+                            aria-hidden="true"
+                            title="Drag to reorder column"
+                          >
+                            <i class="bi bi-grip-vertical"></i>
+                          </span>
+                        </div>
+                        <div class="col-auto">
+                          <input
+                            class="form-check-input"
+                            type="checkbox"
+                            [id]="'columnIncluded' + i"
+                            [name]="'columnIncluded' + i"
+                            [(ngModel)]="column.included"
+                            (ngModelChange)="markFormatAsModified()"
+                          />
+                        </div>
+
+                        <div class="col">
+                          <input
+                            class="form-control form-control-sm"
+                            type="text"
+                            [id]="'columnLabel' + i"
+                            [name]="'columnLabel' + i"
+                            [(ngModel)]="column.label"
+                            (ngModelChange)="markFormatAsModified()"
+                            maxlength="100"
+                          />
+                        </div>
+
+                        <div class="col-auto d-flex gap-1">
+
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            (click)="moveColumn('activeColumns', i, -1)"
+                            [disabled]="i === 0"
+                            aria-label="Move column up"
+                            title="Move up"
+                          >
+                            <i class="bi bi-arrow-up"></i>
+                          </button>
+
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            (click)="moveColumn('activeColumns', i, 1)"
+                            [disabled]="i === activeColumns.length - 1"
+                            aria-label="Move column down"
+                            title="Move down"
+                          >
+                            <i class="bi bi-arrow-down"></i>
+                          </button>
+
+                        </div>
+
+                      </div>
+                    </div>
+
+                  }
+
+                </div> 
+            </div>
+
+            @if (isLoadingDefaultDates) {
+              <p class="text-muted mb-2">
+                Loading default report dates...
+              </p>
+            }
+
+            @if (defaultDatesError) {
+              <p class="text-danger mb-2" role="alert">
+                {{ defaultDatesError }}
+              </p>
+            }
+
+            @if (formatMessage) {
+              <p class="text-success mb-2" role="status">
+                <i class="bi bi-check-circle-fill me-1"></i>
+                {{ formatMessage }}
+              </p>
+            }
+
+            @if (formatError) {
+              <p class="text-danger mb-2" role="alert">
+                {{ formatError }}
+              </p>
+            }
+
+            @if (isLoadingExportFormats) {
+              <p class="text-muted mb-2">
+                Loading saved spreadsheet formats...
+              </p>
+            } 
+
+            <!-- Format Management -->
+            <div class="d-flex flex-column flex-md-row gap-2 mb-3">
+
+              <button
+                type="button"
+                class="btn btn-success"
+                (click)="saveSpreadsheetExportFormat()"
+                [disabled]="!canSaveFormat || !formatHasUnsavedChanges || isSavingFormat"
+              >
+                <i class="bi bi-save me-1"></i>
+                {{ isSavingFormat
+                    ? 'Saving...'
+                    : hasSavedFormatSelected
+                      ? 'Update Format'
+                      : 'Save Format' }}
+              </button>
+   
+              <button
+                type="button"
+                class="btn btn-secondary"
+                (click)="cancelFormatEditing()"
+                [disabled]="isSavingFormat"
+              >
+                Cancel
+              </button>
+
+            </div>
+
+            <p class="text-muted small mb-0">
+              Saved formats are associated with your Home Gig account.
+              You can save multiple formats and choose a default for each report type.
+            </p>
+
+          </div>
+        </div>
+      }
 
       <!-- Export Options -->
       <div class="d-flex flex-column flex-sm-row gap-2 mb-4">
@@ -142,9 +1229,9 @@
         <!-- Existing CSV Export -->
         <button
           type="button"
-          class="btn hg-export-spreadsheet"
+          class="btn hg-export-spreadsheet hg-primary-action"
           (click)="generateSpreadsheet()"
-          [disabled]="isGenerating || isLoadingDefaultDates"
+          [disabled]="isGenerateSpreadsheetDisabled"
         >
           {{ isGenerating ? 'Generating...' : 'Generate Spreadsheet' }}
         </button>
@@ -152,21 +1239,23 @@
         <!-- Google Sheets Export -->
         <button
           type="button"
-          class="btn btn-success"
+          class="btn btn-success hg-primary-action"
           (click)="exportForGoogleSheets()"
-          [disabled]="!googleConnected || isCheckingGoogleStatus || isExportingGoogleSheets || isLoadingDefaultDates"
+          [disabled]="isGoogleSheetsExportDisabled"
         >
           <i class="bi bi-file-earmark-spreadsheet me-2"></i>
           {{ isExportingGoogleSheets
               ? 'Exporting to Google Sheets...'
-              : 'Export to Google Sheets' }}
+              : sheetDestination === 'existing'
+                ? 'Add to Existing Google Sheet'
+                : 'Export to Google Sheets' }}
         </button>
 
       </div>
 
       <!-- CSV Export Error -->
       @if (errorMessage) {
-        <p class="text-danger mb-3" role="alert">
+        <p id="csvExportWarning" class="text-danger mb-3" role="alert" tabindex="-1">
           {{ errorMessage }}
         </p>
       }
@@ -196,6 +1285,7 @@
             }
 
             <a
+              id="openGoogleSpreadsheet"
               [href]="googleSpreadsheetUrl"
               target="_blank"
               rel="noopener noreferrer"
@@ -205,14 +1295,1483 @@
               Open Google Sheets Spreadsheet
             </a>
 
+            <!-- Optional Google Spreadsheet title update -->
+            @if (spreadsheetTitleDraft !== null) {
+              <hr class="my-3">
+
+              <h3 class="h6 fw-bold mb-2">
+                Update Spreadsheet Title
+              </h3>
+
+              @if (hasSuggestedSpreadsheetTitle) {
+                <p class="small mb-3">
+                  The newly exported records extend beyond the date
+                  range in your spreadsheet title. A suggested title
+                  is provided below. You may modify it or keep
+                  the current title.
+                </p>
+              } @else {
+                <p class="small mb-3">
+                  Your spreadsheet has been updated. Would you like
+                  to change its title to reflect these changes?
+                </p>
+              }
+
+              <label
+                for="spreadsheetTitleDraft"
+                class="form-label"
+              >
+                Spreadsheet Title:
+              </label>
+
+              <input
+                id="spreadsheetTitleDraft"
+                type="text"
+                class="form-control mb-3"
+                [(ngModel)]="spreadsheetTitleDraft"
+                [disabled]="isRenamingGoogleSpreadsheet"
+              >
+
+              @if (spreadsheetTitleError) {
+                <p class="text-danger small mb-3" role="alert">
+                  {{ spreadsheetTitleError }}
+                </p>
+              }
+
+              <div class="d-flex flex-column flex-sm-row flex-wrap gap-2">
+
+                <button
+                  type="button"
+                  class="btn btn-outline-success"
+                  (click)="updateGoogleSpreadsheetTitle()"
+                  [disabled]="
+                    isRenamingGoogleSpreadsheet ||
+                    !spreadsheetTitleDraft?.trim() ||
+                    spreadsheetTitleDraft?.trim() === googleSpreadsheetTitle
+                  "
+                >
+                  {{ isRenamingGoogleSpreadsheet
+                      ? 'Updating Title...'
+                      : 'Update Spreadsheet Title' }}
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  (click)="keepCurrentSpreadsheetTitle()"
+                  [disabled]="isRenamingGoogleSpreadsheet"
+                >
+                  Keep Current Title
+                </button>
+
+              </div>
+            }
+
+            @if (spreadsheetTitleMessage) {
+              <p class="text-success mt-3 mb-0" role="status">
+                <i class="bi bi-check-circle-fill me-2"></i>
+                {{ spreadsheetTitleMessage }}
+              </p>
+            }
+
           </div>
         </div>
       }
 
       @if (googleSheetsExportError) {
-        <p class="text-danger mb-3" role="alert">
-          {{ googleSheetsExportError }}
-        </p>
+
+        <div
+          id="googleSheetsExportWarning"
+          tabindex="-1"
+          class="mb-3"
+        >
+        @if (chronologicalConflictWarning; as warning) {
+
+          <div class="card border-warning shadow-sm">
+
+            <div class="card-body export-warning-container">
+
+              <h2 class="h5 fw-bold mb-3">
+                <i
+                  class="bi bi-exclamation-triangle-fill text-warning me-2"
+                  aria-hidden="true"
+                ></i>
+                Worksheet Chronological Conflict
+              </h2>
+
+              <p class="mb-2">
+                <strong>Worksheet:</strong>
+                {{ warning.request.sheetName }}
+              </p>
+
+              <p class="mb-3">
+                <strong>Report:</strong>
+                {{ warning.request.reportType }}
+              </p>
+
+              <div class="row g-3 mb-3">
+
+                <div class="col-12 col-md-6">
+                  <div class="border rounded p-3 h-100">
+
+                    <h3 class="h6 fw-bold">
+                      Latest Existing Purchase Date
+                    </h3>
+
+                    <div>
+                      {{ warning.latestExistingDate }}
+                    </div>
+
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="border rounded p-3 h-100">
+
+                    <h3 class="h6 fw-bold">
+                      Earliest Incoming Purchase Date
+                    </h3>
+
+                    <div
+                      [class.text-danger]="warning.incomingBeforeExisting"
+                    >
+                      {{ warning.earliestIncomingDate }}
+                    </div>
+
+                  </div>
+                </div>
+
+              </div>
+
+              @if (warning.incomingBeforeExisting) {
+
+                <p>
+                  Some of the records being exported are older than
+                  records already present in the worksheet.
+                  Appending them would result in records being
+                  displayed out of chronological order.
+                </p>
+
+              }
+
+              @if (warning.existingOutOfOrder) {
+
+                <p>
+                  The existing worksheet already contains records
+                  that are not arranged in chronological order.
+                </p>
+
+              }
+
+              @if (
+                warning.unrecognizedExistingDateCount > 0 ||
+                warning.unrecognizedIncomingDateCount > 0
+              ) {
+
+                <p class="small text-muted">
+                  Chronological order could not be checked for
+                  {{ warning.unrecognizedExistingDateCount }}
+                  existing row(s) and
+                  {{ warning.unrecognizedIncomingDateCount }}
+                  incoming row(s) with missing or unrecognized dates.
+                </p>
+
+              }
+
+              <p class="text-danger">
+                No data has been exported.
+              </p>
+
+              <hr>
+
+              <h3 class="h6 fw-bold">
+                Resolution Options
+              </h3>
+
+              <ul class="small">
+                @if (warning.canSortChronologically) {
+                  <li>
+                    <strong>Arrange Records Chronologically:</strong>
+                    Add the selected records and arrange all records from
+                    oldest to newest. No existing records are deleted by
+                    the sorting operation.
+                  </li>
+                }
+
+                <li>
+                  <strong>Append Records Anyway:</strong>
+                  Append the selected records without rearranging
+                  existing worksheet data.
+                </li>
+
+                <li>
+                  <strong>Review Report Dates:</strong>
+                  Return to the report date settings to review
+                  or adjust the selected date range.
+                </li>
+
+                <li>
+                  <strong>Open Google Worksheet:</strong>
+                  Review or manually organize the existing
+                  worksheet records.
+                </li>
+
+                <li>
+                  <strong>Cancel Export:</strong>
+                  Cancel the current export without modifying
+                  the spreadsheet.
+                </li>
+
+              </ul>
+
+              @if (warning.canSortChronologically) {
+
+                <div class="border rounded p-3 mb-3">
+
+                  <div class="form-check mb-2">
+                    <input
+                      type="checkbox"
+                      class="form-check-input"
+                      id="trackMovementHistory"
+                      [(ngModel)]="warning.trackMovementHistory"
+                      [ngModelOptions]="{ standalone: true }"
+                      [disabled]="isExportingGoogleSheets"
+                    >
+
+                    <label
+                      class="form-check-label fw-semibold"
+                      for="trackMovementHistory"
+                    >
+                      Include Movement History
+                    </label>
+                  </div>
+
+                  <p class="small text-muted mb-0">
+                    When arranging records chronologically, record changes
+                    in row positions in a column titled
+                    <strong>Moved by Home Gig</strong>.
+                    Previous movement history will be preserved.
+                  </p>
+
+                </div>
+
+              } @else {
+
+                <div class="border rounded bg-light p-3 mb-3">
+
+                  <p class="fw-semibold mb-1">
+                    Automatic Chronological Sorting Unavailable
+                  </p>
+
+                  <p class="small mb-0">
+                    {{ warning.chronologySortUnavailableReason ||
+                      'Home Gig could not verify that the worksheet can be safely sorted.' }}
+                  </p>
+
+                </div>
+
+              }
+
+              <div class="export-warning-buttons duplicate-warning-buttons gap-2">
+                @if (warning.canSortChronologically) {
+
+                  <button
+                    type="button"
+                    class="btn btn-outline-success"
+                    (click)="confirmChronologicalConflict(true)"
+                    [disabled]="isExportingGoogleSheets"
+                  >
+                    Arrange Records Chronologically
+                  </button>
+
+                }
+
+                <button
+                  type="button"
+                  class="btn btn-outline-warning btn-sm"
+                  (click)="confirmChronologicalConflict()"
+                  [disabled]="isExportingGoogleSheets"
+                >
+                  Append Records Anyway
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  (click)="reviewChronologyDates()"
+                >
+                  Review Report Dates
+                </button>
+
+                @if (warning.worksheetUrl) {
+
+                  <a
+                    [href]="warning.worksheetUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="btn btn-outline-success btn-sm"
+                  >
+                    <i
+                      class="bi bi-box-arrow-up-right me-1"
+                      aria-hidden="true"
+                    ></i>
+                    Open Google Worksheet
+                  </a>
+
+                }
+
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  (click)="cancelChronologicalConflict()"
+                >
+                  Cancel Export
+                </button>
+
+              </div>
+
+              @if (warning.message) {
+
+                <p class="small text-danger mt-3 mb-0">
+                  {{ warning.message }}
+                </p>
+
+              }
+
+            </div>
+
+          </div>
+
+        }
+        @else if (worksheetReportTypeWarning; as warning) {
+
+          <div class="card border-warning shadow-sm">
+            <div class="card-body export-warning-container">
+
+              <h2 class="h5 fw-bold mb-3">
+                <i
+                  class="bi bi-exclamation-triangle-fill text-warning me-2"
+                  aria-hidden="true"
+                ></i>
+                Worksheet Report Type Mismatch
+              </h2>
+
+              <p>
+                <strong>Worksheet:</strong>
+                {{ warning.request.sheetName }}
+              </p>
+
+              <div class="row g-3 mb-3">
+
+                <div class="col-12 col-md-6">
+                  <div class="border rounded p-3 h-100">
+                    <h3 class="h6 fw-bold">
+                      Selected Report Type
+                    </h3>
+                    <div class="text-danger">
+                      {{ warning.request.reportType }}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                  <div class="border rounded p-3 h-100">
+                    <h3 class="h6 fw-bold">
+                      Detected Worksheet Report Type
+                    </h3>
+                    <div class="text-success">
+                      {{ warning.detectedReportType }}
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <p>
+                The selected Report Type does not match the Report Type
+                identified in the destination worksheet.
+                No data has been exported.
+              </p>
+
+              <hr>
+
+              <h3 class="h6 fw-bold">Resolution Options</h3>
+
+              <ul class="small">
+                <li>
+                  <strong>Match Worksheet Report Type:</strong>
+                  Automatically change the selected Report Type to match
+                  the destination worksheet.
+                </li>
+
+                <li>
+                  <strong>Change Worksheet:</strong>
+                  Find another worksheet compatible with the currently
+                  selected Report Type and spreadsheet format.
+                </li>
+
+                <li>
+                  <strong>Ignore Report Type Mismatch:</strong>
+                  Continue with the currently selected Report Type and
+                  perform the remaining compatibility checks.
+                </li>
+
+                <li>
+                  <strong>Cancel Export:</strong>
+                  Cancel the current export without modifying the spreadsheet.
+                </li>
+              </ul>
+
+              <div class="export-warning-buttons gap-2">
+
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  (click)="matchWorksheetReportType()"
+                >
+                  Match Worksheet Report Type
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  (click)="findCompatibleWorksheets()"
+                  [disabled]="warning.isSearching"
+                >
+                  {{
+                    warning.isSearching
+                      ? 'Checking Worksheets...'
+                      : 'Change Worksheet'
+                  }}
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-outline-warning btn-sm"
+                  (click)="ignoreWorksheetReportTypeMismatch()"
+                >
+                  Ignore Report Type Mismatch
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  (click)="cancelReportTypeWarning()"
+                >
+                  Cancel Export
+                </button>
+
+              </div>
+
+              @if (warning.message) {
+                <p class="small text-danger mt-3 mb-0">
+                  {{ warning.message }}
+                </p>
+              }
+
+              @if (warning.searchComplete) {
+
+                <div class="border rounded p-3 mt-3">
+
+                  @if (warning.compatibleWorksheets.length > 0) {
+
+                    <h3 class="h6 fw-bold">
+                      Compatible Worksheets
+                    </h3>
+
+                  <p class="small mb-2">
+                    Select a worksheet for this export.
+                  </p>
+
+                  <details #compatibleWorksheetMenu class="mb-3 w-100">
+
+                    <summary class="form-select text-wrap text-break w-100">
+                      {{
+                        warning.selectedWorksheet ||
+                        'Select a compatible worksheet'
+                      }}
+                    </summary>
+
+                    <div class="border rounded mt-2">
+
+                      @for (
+                        worksheet of warning.compatibleWorksheets;
+                        track worksheet.title
+                      ) {
+
+                        <div class="border-bottom p-2">
+
+                          <div class="d-flex align-items-center gap-2">
+
+                            <button
+                              type="button"
+                              class="btn btn-link text-dark text-decoration-none
+                                    text-start text-break text-wrap flex-grow-1 p-1"
+                              style="min-width: 0;"
+                              [class.fw-bold]="
+                                warning.selectedWorksheet === worksheet.title
+                              "
+                              (click)="
+                                warning.selectedWorksheet = worksheet.title;
+                                warning.expandedWorksheetInfo = '';
+                                compatibleWorksheetMenu.open = false
+                              "
+                            >
+                              {{ worksheet.title }}
+
+                              @if (worksheet.emptyWorksheet) {
+                                <span class="small text-muted">
+                                  (Empty)
+                                </span>
+                              }
+                            </button>
+
+                            <button
+                              type="button"
+                              class="btn p-0 text-success flex-shrink-0"
+                              [attr.aria-label]="
+                                'View information for ' + worksheet.title
+                              "
+                              [attr.aria-expanded]="
+                                warning.expandedWorksheetInfo === worksheet.title
+                              "
+                              (click)="
+                                warning.expandedWorksheetInfo =
+                                  warning.expandedWorksheetInfo === worksheet.title
+                                    ? ''
+                                    : worksheet.title
+                              "
+                            >
+                              <i class="bi bi-info-circle fs-5"></i>
+                            </button>
+
+                          </div>
+
+                          @if (warning.expandedWorksheetInfo === worksheet.title) {
+
+                            <div class="bg-light border rounded p-2 mt-2 small">
+
+                              <div class="fw-semibold mb-1">
+                                Worksheet URL:
+                              </div>
+
+                              <a
+                                [href]="worksheet.worksheetUrl"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="text-success d-block"
+                                style="overflow-wrap: anywhere;"
+                              >
+                                {{ worksheet.worksheetUrl }}
+                                <i class="bi bi-box-arrow-up-right ms-1"></i>
+                              </a>
+
+                            </div>
+
+                          }
+
+                        </div>
+
+                      }
+
+                    </div>
+
+                  </details>                    
+                  <div class="export-warning-continue-button">
+                    <button
+                      type="button"
+                      class="btn btn-outline-success btn-sm"
+                      [disabled]="!warning.selectedWorksheet"
+                      (click)="useCompatibleWorksheet()"
+                    >
+                      Continue Export
+                    </button>
+                  </div>
+
+                  } @else {
+
+                    <p class="mb-3">
+                      No verified compatible worksheets were found
+                      in the selected Google Spreadsheet.
+                      You can configure a new destination.
+                    </p>
+
+                    <button
+                      type="button"
+                      class="btn btn-outline-success btn-sm"
+                      (click)="createReportTypeDestination()"
+                    >
+                      Configure New Destination
+                    </button>
+
+                  }
+
+                </div>
+
+              }
+
+            </div>
+          </div>
+
+        }
+          @else if (worksheetCompatibilityWarning; as warning) {
+
+            <div class="card border-warning shadow-sm">
+
+              <div class="card-body export-warning-container">
+
+                <!-- Compatibility Warning Heading -->
+                <h2 class="h5 fw-bold mb-3">
+                  <i
+                    class="bi bi-exclamation-triangle-fill text-warning me-2"
+                    aria-hidden="true"
+                  ></i>
+                  {{ warning.details.canUseWithoutTimestamp
+                    ? 'Worksheet Timestamp Option'
+                    : 'Worksheet Format Incompatible' }}
+                </h2>
+
+                <p class="mb-2 text-break">
+                  <strong>Worksheet:</strong>
+                  {{ warning.worksheetName }}
+                </p>
+
+                @if (
+                  warning.details.headerRowIndex !== null &&
+                  !warning.details.ambiguousHeaderRow
+                ) {
+                  <p class="small text-muted mb-2">
+                    Column headers identified on row
+                    {{ warning.details.headerRowIndex + 1 }}.
+                  </p>
+                }
+
+                @if (warning.details.ambiguousHeaderRow) {
+                  <p class="text-danger mb-2">
+                    Multiple possible column header rows were detected.
+                    Please review the worksheet before exporting.
+                  </p>
+                }
+
+                <p class="mb-3" role="alert">
+                  @if (warning.details.canUseWithoutTimestamp) {
+                    All report columns match.
+                  } @else {
+                    The selected spreadsheet format does not match
+                    the existing worksheet. No data was exported.
+                  }
+                </p>
+
+                <hr>
+
+                <!-- Identified Compatibility Issues -->
+                <h3 class="h6 fw-bold mb-2">
+                  Compatibility Issues
+                </h3>
+
+                <ul class="text-danger text-break mb-3">
+
+                  @if (warning.details.missingHeaderRow) {
+                    <li>
+                      The worksheet contains data but does not
+                      have a header row.
+                    </li>
+                  }
+
+                  @if (warning.details.columnOrderMismatch) {
+                    <li>
+                      The worksheet contains the expected
+                      columns, but they are in a different order.
+                    </li>
+                  }
+
+                  @if (warning.details.missingHeaders.length > 0) {
+                    <li>
+                      Missing columns:
+                      {{ warning.details.missingHeaders.join(', ') }}
+                    </li>
+                  }
+
+                  @if (warning.details.unexpectedHeaders.length > 0) {
+                    <li>
+                      Unexpected columns:
+                      {{ warning.details.unexpectedHeaders.join(', ') }}
+                    </li>
+                  }
+
+                  @if (warning.details.duplicateHeaders.length > 0) {
+                    <li>
+                      Duplicate column headings:
+                      {{ warning.details.duplicateHeaders.join(', ') }}
+                    </li>
+                  }
+
+                  @if (warning.details.blankHeaderColumns.length > 0) {
+                    <li>
+                      Blank headings at column positions:
+                      {{ warning.details.blankHeaderColumns.join(', ') }}
+                    </li>
+                  }
+
+                  @if (warning.details.unexpectedDataColumns.length > 0) {
+                    <li>
+                      Unexpected occupied column positions:
+                      {{ warning.details.unexpectedDataColumns.join(', ') }}
+                    </li>
+                  }
+
+                  @if (warning.details.missingTimestampColumn) {
+                    <li>
+                      The Home Gig timestamp column is missing.
+                    </li>
+                  }
+
+                </ul>
+
+                <!-- Column Comparison -->
+                <div class="row g-3 mb-3">
+
+                  <!-- Expected Columns -->
+                  <div class="col-12 col-lg-6">
+
+                    <div class="border rounded p-3 h-100">
+
+                      <h3 class="h6 fw-bold">
+                        Expected Columns
+                      </h3>
+
+                      <ol class="mb-0 ps-3 text-break">
+
+                        @for (
+                          header of warning.details.expectedHeaders;
+                          track $index
+                        ) {
+                          <li
+                            [class.text-danger]="
+                              warning.details.missingHeaders.includes(header)
+                            "
+                          >
+                            {{ header }}
+                          </li>
+                        }
+
+                      </ol>
+
+                    </div>
+
+                  </div>
+
+                  <!-- Existing Columns -->
+                  <div class="col-12 col-lg-6">
+
+                    <div class="border rounded p-3 h-100">
+
+                      <h3 class="h6 fw-bold">
+                        Existing Columns
+                      </h3>
+
+                      @if (warning.details.actualHeaders.length > 0) {
+
+                        <ol class="mb-0 ps-3 text-break">
+
+                          @for (
+                            header of warning.details.actualHeaders;
+                            track $index
+                          ) {
+                            <li
+                              [class.text-danger]="
+                                header === '' ||
+                                header === null ||
+                                warning.details.unexpectedHeaders.includes(header)
+                              "
+                            >
+                              {{
+                                header === '' || header === null
+                                  ? '(Blank)'
+                                  : header
+                              }}
+                            </li>
+                          }
+
+                        </ol>
+
+                      } @else {
+
+                        <p class="text-muted mb-0">
+                          No column headings found.
+                        </p>
+
+                      }
+
+                    </div>
+
+                  </div>
+
+                </div>
+
+                @if (warning.details.canUseWithoutTimestamp) {
+
+                <div class="mb-3">
+                  <p class="mb-2">
+                    Would you like to add the Home Gig timestamp column
+                    or continue without it?
+                  </p>
+                  <div class="d-flex flex-wrap align-items-center gap-3">
+                    <div class="form-check w-auto mb-0">
+                      <input
+                        type="radio"
+                        class="form-check-input"
+                        id="worksheetTimestampAdd"
+                        name="worksheetTimestampChoice"
+                        value="add"
+                        [(ngModel)]="warning.timestampChoice"
+                        (ngModelChange)="warning.timestampChoiceError = ''"
+                      >
+
+                      <label
+                        class="form-check-label"
+                        for="worksheetTimestampAdd"
+                      >
+                        Add Timestamp Column
+                      </label>
+                    </div>
+
+                    <div class="form-check w-auto mb-0">
+                      <input
+                        type="radio"
+                        class="form-check-input"
+                        id="worksheetTimestampOmit"
+                        name="worksheetTimestampChoice"
+                        value="omit"
+                        [(ngModel)]="warning.timestampChoice"
+                        (ngModelChange)="warning.timestampChoiceError = ''"
+                      >
+
+                      <label
+                        class="form-check-label"
+                        for="worksheetTimestampOmit"
+                      >
+                        Continue Without Timestamp
+                      </label>
+                    </div>
+                  </div>
+
+                  @if (warning.timestampChoiceError) {
+                    <p class="text-danger small mt-2 mb-0" role="alert">
+                      {{ warning.timestampChoiceError }}
+                    </p>
+                  }
+
+                </div>
+
+              }
+
+                <hr>
+
+                <!-- Compatibility Resolution Options -->
+                <h3 class="h6 fw-bold mb-2">
+                  Resolution Options
+                </h3>
+
+                <ul class="small mb-3">
+                  @if (warning.details.canUseWithoutTimestamp) {
+
+                    <li>
+                      <strong>Add Timestamp Column:</strong>
+                      Add the Home Gig timestamp column without
+                      modifying historical records.
+                    </li>
+
+                    <li>
+                      <strong>Continue Without Timestamp:</strong>
+                      Export records using the existing worksheet columns.
+                    </li>
+
+                  } @else {
+                  <li>
+                    <strong>Match Worksheet Format:</strong>
+                    Automatically select a compatible spreadsheet format
+                    or prepare a matching custom format for review.
+                  </li>
+
+                  <li>
+                    <strong>Change Saved Destination:</strong>
+                    Find saved destinations that match the selected
+                    spreadsheet format. If none are available, configure
+                    a new destination.
+                  </li>
+
+                  <li>
+                    <strong>Open Google Spreadsheet:</strong>
+                    Review the worksheet's existing columns and data,
+                    and make any necessary corrections.
+                  </li>
+                }
+                  <li>
+                    <strong>Cancel Export:</strong>
+                    Cancel the current export without modifying
+                    the spreadsheet.
+                  </li>
+                </ul>
+
+                
+                <div class="export-warning-buttons gap-2">
+                  @if (warning.details.canUseWithoutTimestamp) {
+
+                  <button
+                    type="button"
+                    class="btn btn-outline-success btn-sm"
+                    (click)="resolveTimestampWarning(warning.timestampChoice)"
+                    [disabled]="isExportingGoogleSheets"
+                  >
+                    Continue Export
+                  </button>
+                }
+                @if (!warning.details.canUseWithoutTimestamp) {
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    (click)="matchWorksheetFormat()"
+                  >
+                    Match Worksheet Format
+                  </button>
+                }
+
+                  <button
+                    type="button"
+                    class="btn btn-outline-primary btn-sm"
+                    (click)="findCompatibleDestinations()"
+                    [disabled]="isCheckingCompatibleDestinations"
+                  >
+                    {{
+                      isCheckingCompatibleDestinations
+                        ? 'Checking Destinations...'
+                        : 'Change Saved Destination'
+                    }}
+                  </button>
+
+                  @if (warning.spreadsheetUrl) {
+
+                    <a
+                      [href]="warning.spreadsheetUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="btn btn-outline-success btn-sm"
+                    >
+                      <i
+                        class="bi bi-box-arrow-up-right me-1"
+                        aria-hidden="true"
+                      ></i>
+                      Open Google Spreadsheet
+                    </a>
+
+                  }
+                  <button
+                    type="button"
+                    class="btn btn-outline-secondary btn-sm"
+                    (click)="cancelWorksheetCompatibilityWarning()"
+                  >
+                    Cancel Export
+                  </button>                
+
+                </div>
+
+                @if (compatibilityResolutionMessage) {
+
+                  <p class="small text-danger mt-3 mb-0">
+                    {{ compatibilityResolutionMessage }}
+                  </p>
+
+                }
+
+                @if (compatibleDestinationSearchComplete) {
+
+                  <div class="border rounded p-3 mt-3">
+
+                    @if (compatibleDestinationOptions.length > 0) {
+
+                      <h3 class="h6 fw-bold">
+                        Compatible Saved Destinations
+                      </h3>
+
+                      <details class="mb-3">
+
+                        <summary class="form-select text-break">
+                          Select a compatible destination
+                        </summary>
+
+                        <div class="border rounded mt-2">
+
+                          @for (
+                            destination of compatibleDestinationOptions;
+                            track destination.id
+                          ) {
+
+                            <button
+                              type="button"
+                              class="dropdown-item text-wrap text-break p-3"
+                              (click)="useCompatibleDestination(destination.id)"
+                            >
+                              <div class="fw-semibold">
+                                {{ destination.worksheetName }}
+                              </div>
+
+                              <div class="small text-muted">
+                                {{ destination.spreadsheetTitle }}
+                              </div>
+
+                              @if (destination.emptyWorksheet) {
+
+                                <div class="small text-success">
+                                  Empty worksheet
+                                </div>
+
+                              }
+
+                            </button>
+
+                          }
+
+                        </div>
+
+                      </details>
+
+                    } @else {
+
+                      <p class="text-muted">
+                        No compatible saved destinations were found.
+                      </p>
+
+                    }
+
+                    <button
+                      type="button"
+                      class="btn btn-outline-success btn-sm"
+                      (click)="createCompatibleDestination()"
+                    >
+                      <i class="bi bi-plus-circle me-1"></i>
+                      Create New Destination
+                    </button>
+
+                  </div>
+
+                }
+
+              </div>
+
+            </div>
+
+            } @else {
+              @if (duplicateExportWarning; as warning) {
+
+              <div class="card border-warning shadow-sm">
+
+                <div class="card-body export-warning-container">
+
+                  <h2 class="h5 fw-bold mb-3">
+                    <i
+                      class="bi bi-exclamation-triangle-fill text-warning me-2"
+                      aria-hidden="true"
+                    ></i>
+                    Potential Duplicate Records
+                  </h2>
+
+                  <p class="mb-2 text-break">
+                    <strong>Worksheet:</strong>
+                    {{ warning.request.sheetName }}
+                  </p>
+
+                  <p class="mb-2">
+                    <strong>Report:</strong>
+                    {{ warning.request.reportType }}
+                  </p>
+
+                  <p class="mb-3">
+                    <strong>Date Range:</strong>
+                    {{ warning.request.startDate || 'First entry' }}
+                    to
+                    {{ warning.request.endDate || 'Today' }}
+                  </p>
+
+                  <p class="mb-3" role="alert">
+                    <strong>{{ warning.matchingRowCount }}</strong>
+                    of the
+                    <strong>{{ warning.totalRowCount }}</strong>
+                    requested report rows match records already
+                    present in the selected worksheet.
+                  </p>
+
+                  <p class="text-danger mb-3">
+                    No data has been exported. Continuing may
+                    create duplicate records.
+                  </p>
+
+                  <p class="small text-muted mb-3">
+                    Cancel to revise your report settings or select
+                    a different worksheet. Continuing retries the
+                    original export selection.
+                  </p>
+
+                  <hr>
+
+                  <h3 class="h6 fw-bold mb-2">
+                    Potential Duplicate Records
+                  </h3>
+
+                  <p class="small text-muted mb-3">
+                    Check any matching records you also want to append.
+                    Unchecked records will be skipped.
+                  </p>
+                  
+                  <div
+                    #duplicateReviewTableContainer
+                    class="table-responsive duplicate-review-table-container d-none d-md-block"
+                  >
+
+                    <table class="table table-sm align-middle mb-0">
+
+                      <thead>
+
+                        <tr>
+
+                          <th scope="col" class="text-center">
+                            <span class="duplicate-review-value">Append</span>
+                          </th>
+
+                          <th scope="col" class="text-center text-nowrap">
+                            <span class="duplicate-review-value">Row #</span>
+                          </th>
+
+                          @for (header of warning.headers; track $index) {
+
+                            <th scope="col" class="fw-normal">
+                              <span class="duplicate-review-value">
+                                {{ header }}
+                              </span>
+                            </th>
+
+                          }
+
+                        </tr>
+
+                      </thead>
+
+                      <tbody>
+
+                        @for (row of warning.duplicateRows; track row.rowIndex) {
+
+                          <tr>
+
+                            <td class="text-center">
+
+                              <input
+                                type="checkbox"
+                                class="form-check-input rounded-circle m-0"
+                                [id]="'duplicateRow-' + row.rowIndex"
+                                [attr.aria-label]="
+                                  'Append report row ' + (row.rowIndex + 1)
+                                "
+                                [(ngModel)]="row.append"
+                                [ngModelOptions]="{ standalone: true }"
+                              >
+
+                            </td>
+
+                            <td class="text-center">
+                              {{ row.rowIndex + 1 }}
+                            </td>
+
+                            @for (value of row.values; track $index) {
+
+                              <td class="text-break">
+                                <span class="duplicate-review-value">
+                                  {{
+                                    value === '' || value === null
+                                      ? '—'
+                                      : value
+                                  }}
+                                </span>
+                              </td>
+
+                            }
+
+                          </tr>
+
+                        }
+
+                      </tbody>
+
+                    </table>
+
+                  </div>
+
+                  <!-- Mobile duplicate record list -->
+                  <div class="d-md-none">
+
+                    <div class="mobile-duplicate-record-grid small fw-semibold mb-2">
+
+                      <div class="text-center">
+                        Append
+                      </div>
+
+                      <div class="text-center">
+                        Row #
+                      </div>
+
+                      <div class="text-end pe-3">
+                        Date
+                      </div>
+
+                    </div>
+
+                    @for (row of warning.duplicateRows; track row.rowIndex) {
+
+                      <div class="border-bottom py-3">
+
+                        <!-- Record selection, row number, and date -->
+                        <div class="mobile-duplicate-record-grid align-items-center">
+
+                          <div class="mobile-duplicate-append-column text-center flex-shrink-0">
+
+                            <input
+                              type="checkbox"
+                              class="form-check-input rounded-circle m-0"
+                              [id]="'mobileDuplicateRow-' + row.rowIndex"
+                              [attr.aria-label]="'Append report row ' + (row.rowIndex + 1)"
+                              [(ngModel)]="row.append"
+                              [ngModelOptions]="{ standalone: true }"
+                            >
+
+                          </div>
+
+                          <span class="small text-center">
+                            {{ row.rowIndex + 1 }}
+                          </span>
+
+                          <button
+                            type="button"
+                            class="btn p-0 ms-auto fw-bold text-nowrap"
+                            [attr.aria-expanded]="row.expanded"
+                            [attr.aria-controls]="'duplicateDetails-' + row.rowIndex"
+                            (click)="row.expanded = !row.expanded"
+                          >
+
+                            @if (duplicateDateColumnIndex >= 0) {
+                              {{ row.values[duplicateDateColumnIndex] }}
+                            } @else {
+                              Details
+                            }
+
+                            <i
+                              class="bi ms-1"
+                              [class.bi-chevron-up]="row.expanded"
+                              [class.bi-chevron-down]="!row.expanded"
+                              aria-hidden="true"
+                            ></i>
+
+                          </button>
+
+                        </div>
+
+                        <!-- Expandable record details -->
+                        <div [id]="'duplicateDetails-' + row.rowIndex" [hidden]="!row.expanded">
+
+                          <div class="fw-bold text-break">
+
+                            @if (duplicateItemColumnIndex >= 0) {
+
+                              {{
+                                row.values[duplicateItemColumnIndex] ||
+                                'Report Record'
+                              }}
+
+                            } @else {
+
+                              Report Record
+
+                            }
+
+                          </div>
+
+                          <div class="mt-2">
+
+                            @for (
+                              value of row.values;
+                              track $index;
+                              let i = $index
+                            ) {
+
+                              @if (
+                                i !== duplicateItemColumnIndex &&
+                                i !== duplicateDateColumnIndex
+                              ) {
+
+                                <div
+                                  class="d-flex justify-content-between
+                                        align-items-start gap-2 mb-2"
+                                >
+
+                                  <span class="text-muted text-break">
+                                    {{ warning.headers[i] }}:
+                                  </span>
+
+                                  <span class="fw-semibold text-end text-break">
+                                    {{
+                                      value === '' || value === null
+                                        ? '—'
+                                        : value
+                                    }}
+                                  </span>
+
+                                </div>
+
+                              }
+
+                            }
+
+                          </div>
+
+                        </div>
+
+                      </div>
+
+                    }
+
+                  </div>
+
+                  <div class="bg-light border rounded p-3 my-3">
+
+                    <p class="text-success mb-1">
+                      <strong>Rows to append:</strong>
+                      {{
+                        warning.totalRowCount -
+                        warning.matchingRowCount +
+                        selectedDuplicateCount
+                      }}
+                    </p>
+
+                    <p class="text-muted mb-0">
+                      <strong>Rows to skip:</strong>
+                      {{ warning.matchingRowCount - selectedDuplicateCount }}
+                    </p>
+
+                  </div>
+                  <!-- Required timestamp selection -->
+                  @if (warning.timestampChoiceRequired) {
+
+                    <div class="border-top pt-3 mb-3">
+
+                      <h3 class="h6 fw-bold mb-2">
+                        Home Gig Timestamp Column
+                      </h3>
+
+                      <p class="small mb-2">
+                        The worksheet does not contain a timestamp column.
+                        Please select one of the following options before continuing.
+                      </p>
+                      <div class="d-flex flex-wrap align-items-center gap-3">
+                        <div class="form-check">
+                          <input
+                            type="radio"
+                            class="form-check-input"
+                            id="duplicateTimestampAdd"
+                            name="duplicateTimestampChoice"
+                            value="add"
+                            [(ngModel)]="warning.timestampChoice"
+                            (ngModelChange)="warning.timestampChoiceError = ''"
+                          >
+
+                          <label
+                            class="form-check-label"
+                            for="duplicateTimestampAdd"
+                          >
+                            Add Timestamp Column
+                          </label>
+                        </div>
+
+                        <div class="form-check">
+                          <input
+                            type="radio"
+                            class="form-check-input"
+                            id="duplicateTimestampOmit"
+                            name="duplicateTimestampChoice"
+                            value="omit"
+                            [(ngModel)]="warning.timestampChoice"
+                            (ngModelChange)="warning.timestampChoiceError = ''"
+                          >
+
+                          <label
+                            class="form-check-label"
+                            for="duplicateTimestampOmit"
+                          >
+                            Continue Without Timestamp
+                          </label>
+                        </div>
+                      </div>
+                      @if (warning.timestampChoiceError) {
+                        <p class="text-danger small mt-2 mb-0" role="alert">
+                          {{ warning.timestampChoiceError }}
+                        </p>
+                      }
+
+                    </div>
+
+                  }
+                  <div class="export-warning-buttons duplicate-warning-buttons gap-2">
+
+                    <button
+                      type="button"
+                      class="btn btn-outline-success"
+                      (click)="confirmDuplicateExport('skip')"
+                      [disabled]="isExportingGoogleSheets"
+                    >
+                      Skip All Duplicates and Append
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-outline-success"
+                      (click)="confirmDuplicateExport('selected')"
+                      [disabled]="isExportingGoogleSheets"
+                    >
+                      Append New and Selected Records
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-outline-warning"
+                      (click)="confirmDuplicateExport()"
+                      [disabled]="isExportingGoogleSheets"
+                    >
+                      Append All Records Anyway
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      (click)="cancelDuplicateExport()"
+                    >
+                      Cancel Export
+                    </button>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+          } @else {
+
+            <!-- Standard Google Sheets Export Warning -->
+            <p class="text-danger mb-0" role="alert">
+              {{ googleSheetsExportError }}
+            </p>
+
+          }
+        }
+
+        </div>
+
       }
 
       <!-- Generated CSV Spreadsheet -->
@@ -257,8 +2816,9 @@
       <!-- Download CSV -->
       @if (spreadsheetReady) {
         <button
+          id="downloadSpreadsheetButton"
           type="button"
-          class="btn hg-save reports-download-btn"
+          class="btn btn-success reports-download-btn"
           (click)="downloadSpreadsheet()"
         >
           Download Spreadsheet
@@ -268,3 +2828,223 @@
     </div>
   </div>
 </div>
+
+<!-- Reusable Spreadsheet Format Preview -->
+<ng-template #spreadsheetFormatPreview>
+
+  <div class="mb-4 spreadsheet-preview-container">
+
+    <h3 class="h6 fw-bold mb-2">
+      Format Preview
+    </h3>
+
+    @if (previewColumns.length > 0) {
+
+      <div class="table-responsive">
+        <table class="table table-bordered table-sm mb-0 spreadsheet-preview-table">
+
+          <thead class="table-light">
+            <tr>
+              @for (column of previewColumns; track column.key; let i = $index) {
+                <th class="text-center fw-normal text-muted">
+                  {{ getSpreadsheetColumnLetter(i) }}
+                </th>
+              }
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr>
+              @for (column of previewColumns; track column.key) {
+                <td class="spreadsheet-preview-cell">
+
+                  <div class="spreadsheet-preview-label">
+
+                    @for (word of column.label.split(' '); track $index) {
+
+                      @if (word) {
+                        <span class="spreadsheet-preview-word">
+                          {{ word }}
+                        </span>
+                      }
+
+                    }
+
+                  </div>
+
+                </td>
+              }
+            </tr>
+          </tbody>
+
+        </table>
+      </div>
+
+    } @else {
+
+      <p class="text-muted mb-0">
+        Select at least one column to display the format preview.
+      </p>
+
+    }
+
+  </div>
+
+</ng-template>
+
+<!-- Google Sheets Worksheet Selection Dialog -->
+<dialog
+  #worksheetSelectionDialog
+  class="worksheet-selection-dialog border-0 rounded-3 shadow p-0"
+  aria-labelledby="worksheetSelectionTitle"
+  aria-describedby="worksheetSelectionDescription"
+  (cancel)="cancelWorksheetSelection($event)"
+>
+  <div class="p-4">
+
+    <!-- Dialog Heading -->
+    <div class="d-flex align-items-center gap-2 mb-3">
+
+      <i class="bi bi-exclamation-triangle-fill text-warning fs-4"></i>
+
+      <h2
+        id="worksheetSelectionTitle"
+        class="h5 fw-bold mb-0 flex-grow-1"
+      >
+        Worksheet Not Found
+      </h2>
+
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Cancel export"
+        (click)="cancelWorksheetSelection()"
+      ></button>
+
+    </div>
+
+    <hr>
+
+    <p id="worksheetSelectionDescription">
+      The requested worksheet does not exist in the selected
+      Google Spreadsheet.
+    </p>
+
+    <!-- Spreadsheet and Worksheet Information -->
+    <div class="bg-light border rounded p-3 mb-3">
+
+      <div class="small text-muted">
+        Google Spreadsheet:
+      </div>
+
+      <div class="fw-semibold text-break mb-2">
+        {{ worksheetSelectionSpreadsheetTitle }}
+      </div>
+
+      <div class="small text-muted">
+        Requested Worksheet:
+      </div>
+
+      <div class="fw-semibold text-break">
+        {{ pendingWorksheetExportRequest?.sheetName }}
+      </div>
+
+    </div>
+
+    <!-- Create the Requested Worksheet -->
+    <button
+      type="button"
+      class="btn btn-outline-success w-100"
+      (click)="createMissingWorksheet()"
+    >
+      <i class="bi bi-plus-circle me-1"></i>
+      Create Worksheet and Export
+    </button>
+
+    <hr class="my-4">
+
+    <!-- Select an Existing Worksheet -->
+    <label
+      for="replacementWorksheet"
+      class="form-label fw-semibold"
+    >
+      Or select an existing worksheet:
+    </label>
+
+    <select
+      id="replacementWorksheet"
+      name="replacementWorksheet"
+      class="form-select mb-3 d-none d-md-block"
+      [(ngModel)]="selectedReplacementWorksheet"
+      [disabled]="availableWorksheets.length === 0"
+    >
+    
+      <option value="" disabled>
+        Select a worksheet
+      </option>
+
+      @for (worksheet of availableWorksheets; track worksheet.sheetId) {
+        <option [value]="worksheet.title">
+          {{ worksheet.title }}
+        </option>
+      }
+
+    </select>
+
+    <!-- Responsive mobile worksheet dropdown -->
+    @if (availableWorksheets.length > 0) {
+      <details
+        #mobileWorksheetDropdown
+        class="d-md-none mb-3 worksheet-mobile-dropdown"
+      >
+
+        <summary class="form-select text-break">
+          {{ selectedReplacementWorksheet || 'Select a worksheet' }}
+        </summary>
+
+        <div class="border rounded mt-1">
+
+          @for (worksheet of availableWorksheets; track worksheet.sheetId) {
+            <button
+              type="button"
+              class="dropdown-item text-wrap text-break p-2"
+              (click)="selectedReplacementWorksheet = worksheet.title;
+                      mobileWorksheetDropdown.open = false"
+            >
+              {{ worksheet.title }}
+            </button>
+          }
+
+        </div>
+
+      </details>
+    }
+
+    @if (availableWorksheets.length === 0) {
+      <p class="text-muted small">
+        No compatible existing worksheets are available.
+      </p>
+    }
+
+    <button
+      type="button"
+      class="btn btn-success w-100 mb-3"
+      (click)="exportToSelectedWorksheet()"
+      [disabled]="!selectedReplacementWorksheet"
+    >
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i>
+      Export to Selected Worksheet
+    </button>
+
+    <!-- Cancel Export -->
+    <button
+      type="button"
+      class="btn hg-cancel w-100"
+      (click)="cancelWorksheetSelection()"
+      autofocus
+    >
+      Cancel
+    </button>
+
+  </div>
+</dialog>

@@ -30,7 +30,8 @@
 
   .main-content:has(app-product-form),
   .main-content:has(app-customer-form),
-  .main-content:has(app-order-form) {
+  .main-content:has(app-order-form),
+  .main-content:has(.quick-sale-form-page) {
     padding-top: 64px;
   }
 

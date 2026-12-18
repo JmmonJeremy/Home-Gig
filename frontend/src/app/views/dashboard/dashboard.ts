@@ -235,7 +235,7 @@ export class Dashboard implements OnInit, OnDestroy {
   goToReports(): void {
     this.router.navigate(['/reports'], {
       queryParams: {
-        reportType: 'Orders & Payments + Quick Sales',
+        reportType: 'Quick Sales + Orders & Payments',
         source: 'dashboard'
       }
     });

@@ -57,7 +57,7 @@ const updateProduct = async (req, res) => {
         isActive: true
       },
       req.body,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!product) {
@@ -79,7 +79,7 @@ const deleteProduct = async (req, res) => {
         isActive: true
       },
       { isActive: false },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!product) {

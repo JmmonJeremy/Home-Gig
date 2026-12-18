@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CustomerService } from '../../services/customer.service';
 import { OrderService } from '../../services/order.service';
 import { ProductService } from '../../services/product.service';
+import { AuthService } from '../../services/auth.service';
 
 interface OrderItemForm {
   productId: string;
@@ -24,6 +25,9 @@ export class OrderForm implements OnInit {
   errorMessage = '';
   isLoading = false;
   isSubmitting = false;
+  businessTimeZone = '';
+  isLoadingBusinessTimeZone = true;
+  businessTimeZoneError = '';
   customers: any[] = [];
   products: any[] = [];
   paymentStatuses = ['Unpaid', 'Paid'];
@@ -45,19 +49,48 @@ export class OrderForm implements OnInit {
     private customerService: CustomerService,
     private productService: ProductService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
     this.orderId = this.route.snapshot.paramMap.get('id');
     this.isEditMode = !!this.orderId;
-    this.order.orderDate = this.getTodayInputValue();
+    this.loadBusinessTimeZone();
     this.addItem();
     this.loadFormOptions();
 
     if (this.isEditMode && this.orderId) {
       this.loadOrder(this.orderId);
     }
+  }
+
+  // Retrieve the business owner's saved time zone.
+  private loadBusinessTimeZone(): void {
+    this.isLoadingBusinessTimeZone = true;
+    this.businessTimeZoneError = '';
+
+    this.authService.getCurrentUser().subscribe({
+      next: (response) => {
+        this.businessTimeZone = response.user.timeZone || '';
+
+        if (!this.businessTimeZone) {
+          this.businessTimeZoneError =
+            'The business time zone is not configured.';
+        } else if (!this.isEditMode && !this.order.orderDate) {
+          this.order.orderDate = this.getTodayInputValue();
+        }
+
+        this.isLoadingBusinessTimeZone = false;
+      },
+
+      error: () => {
+        this.businessTimeZoneError =
+          'Failed to retrieve the business time zone.';
+
+        this.isLoadingBusinessTimeZone = false;
+      }
+    });
   }
 
   loadFormOptions(): void {
@@ -203,6 +236,12 @@ export class OrderForm implements OnInit {
   onSubmit(): void {
     this.errorMessage = '';
     this.calculatedTotalSuggestion = null;
+
+    if (this.isLoadingBusinessTimeZone || !this.businessTimeZone) {
+      this.errorMessage =
+        'The business time zone must be available before saving an order.';
+      return;
+    }
 
     if (!this.order.customerNameInput.trim()) {
       this.errorMessage = 'A customer name is required.';
@@ -366,8 +405,24 @@ export class OrderForm implements OnInit {
     return entity?._id || entity || '';
   }
 
+ // Retrieve today's calendar date in the business owner's time zone.
   private getTodayInputValue(): string {
-    return this.toDateInputValue(new Date().toISOString());
+    if (!this.businessTimeZone) {
+      return '';
+    }
+
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: this.businessTimeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+
+    const year = parts.find(part => part.type === 'year')?.value;
+    const month = parts.find(part => part.type === 'month')?.value;
+    const day = parts.find(part => part.type === 'day')?.value;
+
+    return `${year}-${month}-${day}`;
   }
 
   private toDateInputValue(dateValue: string): string {
@@ -396,9 +451,12 @@ export class OrderForm implements OnInit {
       return false;
     }
 
-    const date = new Date(`${value}T00:00:00`);
+    const date = new Date(`${value}T00:00:00.000Z`);
 
-    return !Number.isNaN(date.getTime());
+    return (
+      !Number.isNaN(date.getTime()) &&
+      date.toISOString().slice(0, 10) === value
+    );
   }
 
   private roundCurrency(value: number): number {

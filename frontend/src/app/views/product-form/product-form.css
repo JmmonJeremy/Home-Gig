@@ -1,3 +1,8 @@
+/* Match the rounded corners of the other dedicated forms. */
+.product-form-card {
+  border-radius: 12px;
+}
+
 .product-inv-low {
   background-color: #fff3cd;
   border-color: #ffe69c;
@@ -38,19 +43,8 @@
   color: #dc3545;
 }
 
-.product-form-title {
-  text-transform: uppercase;
-}
-
 @media (max-width: 767.98px) {
-  .product-form-title {
-    margin-top: 1rem;
-    margin-bottom: 1rem;
-    font-size: 1.5rem;
-    font-weight: 700;
+  .product-form-card {
+    border-radius: var(--bs-border-radius);
   }
-
-  .product-form-title {
-  text-transform: none;
-}
 }

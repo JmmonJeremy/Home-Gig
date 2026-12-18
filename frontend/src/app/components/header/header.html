@@ -31,7 +31,7 @@
   </div>
 
   @if (isFormPage) {
-    <a class="header-form-back-link d-none d-md-flex" [routerLink]="formBackLink">
+    <a class="header-form-back-link d-none d-md-flex" [routerLink]="formBackLink" [queryParams]="formBackQueryParams">
       <i class="bi bi-arrow-left" aria-hidden="true"></i>
       <span>{{ formBackLabel }}</span>
     </a>
@@ -64,7 +64,7 @@
 
       @if (showSearchCategories && showsSearchCategoryDropdown()) {
         <div class="dropdown-menu show search-category-menu">
-          <div class="dropdown-header">Go to page</div>
+          <div class="dropdown-header">Search within</div>
           @for (category of searchCategories; track category.path) {
             <button
               type="button"

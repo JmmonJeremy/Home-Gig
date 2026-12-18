@@ -1,9 +1,10 @@
 const Order = require("../models/Order");
+const { getBusinessDate } = require("./businessDate");
 
 const REPORT_TYPES = {
   ORDERS: "Orders & Payments",
   QUICK_SALES: "Quick Sales",
-  COMBINED: "Orders & Payments + Quick Sales"
+  COMBINED: "Quick Sales + Orders & Payments"
 };
 
 const isValidDate = (value) => {
@@ -46,7 +47,8 @@ const buildReportExport = async ({
   ownerId,
   reportType,
   startDate,
-  endDate
+  endDate,
+  timeZone
 }) => {
   const selectedReportType =
     reportType || REPORT_TYPES.ORDERS;
@@ -58,6 +60,19 @@ const buildReportExport = async ({
   if ((startDate && !isValidDate(startDate)) ||
       (endDate && !isValidDate(endDate))) {
     throw new Error("Invalid start or end date.");
+  }
+
+  // Determine today's date using the business owner's saved time zone.
+  const today = getBusinessDate(timeZone);
+
+  // Prevent reports from including future dates.
+  if (
+    (startDate && startDate > today) ||
+    (endDate && endDate > today)
+  ) {
+    throw new Error(
+      "Start Date and End Date cannot be in the future."
+    );
   }
 
   if (startDate && endDate && startDate > endDate) {
@@ -77,52 +92,11 @@ const buildReportExport = async ({
   let orderCount = 0;
   let quickSaleCount = 0;
   let quickSaleLineItemCount = 0;
-
-  // Regular Orders & Payments
-  if (selectedReportType !== REPORT_TYPES.QUICK_SALES) {
-    const query = {
-      ownerId,
-      orderSource: { $ne: "Quick Sale" }
-    };
-
-    if (hasDateFilter) {
-      query.orderDate = dateFilter;
-    }
-
-    const orders = await Order.find(query)
-      .populate("customerId", "name email phone")
-      .sort({ orderDate: -1 });
-
-    orderCount = orders.length;
-
-    if (selectedReportType === REPORT_TYPES.COMBINED) {
-      rows.push(["ORDERS & PAYMENTS"]);
-    }
-
-    rows.push([
-      "Order #",
-      "Customer",
-      "Customer Email",
-      "Order Date",
-      "Order Summary",
-      "Total",
-      "Payment Status",
-      "Payment Date"
-    ]);
-
-    for (const order of orders) {
-      rows.push([
-        order.orderNumber,
-        order.customerId?.name || "",
-        order.customerId?.email || "",
-        order.orderDate?.toISOString() || "",
-        getOrderSummary(order.items),
-        order.orderTotal,
-        order.paymentStatus,
-        order.paymentDate?.toISOString() || ""
-      ]);
-    }
-  }
+  // Store unified rows for the combined report.
+  const combinedRows = [];
+  // Store only actual report records, excluding report metadata,
+  // column headers, blank rows, and summary totals.
+  const dataRows = [];
 
   // Quick Sales grouped by purchase date and product
   if (selectedReportType !== REPORT_TYPES.ORDERS) {
@@ -177,44 +151,173 @@ const buildReportExport = async ({
       0
     );
 
-    if (selectedReportType === REPORT_TYPES.COMBINED) {
-      rows.push([]);
-      rows.push(["QUICK SALES"]);
-    }
-
-    rows.push([
-      "Date Purchased",
-      "Item Sold",
-      "Number Sold",
-      "Money Received"
-    ]);
+    if (selectedReportType === REPORT_TYPES.QUICK_SALES) {
+      rows.push([
+        "Date Purchased",
+        "Item Sold",
+        "Number Sold",
+        "Money Received"
+      ]);
+   }
 
     for (const sale of quickSales) {
-      rows.push([
+      if (selectedReportType === REPORT_TYPES.COMBINED) {
+        combinedRows.push([
+          sale.date,
+          sale.productName,
+          sale.quantitySold,
+          sale.moneyReceived,
+          "Quick Sale",
+          "",
+          "",
+          "",
+          "Paid",
+          ""
+        ]);
+
+        continue;
+      }
+
+      const dataRow = [
         sale.date,
         sale.productName,
         sale.quantitySold,
         sale.moneyReceived
-      ]);
+      ];
+
+      rows.push(dataRow);
+      dataRows.push(dataRow);
     }
 
-    rows.push([]);
+    if (selectedReportType === REPORT_TYPES.QUICK_SALES) {
+      rows.push([]);
+      rows.push([
+        "Total Money Received",
+        "",
+        "",
+        Math.round(
+          quickSales.reduce(
+            (total, sale) => total + sale.moneyReceived,
+            0
+          ) * 100
+        ) / 100
+      ]);
+    }
+  }
+
+  // Regular Orders & Payments
+  if (selectedReportType !== REPORT_TYPES.QUICK_SALES) {
+    const query = {
+      ownerId,
+      orderSource: { $ne: "Quick Sale" }
+    };
+
+    if (hasDateFilter) {
+      query.orderDate = dateFilter;
+    }
+
+    const orders = await Order.find(query)
+      .populate("customerId", "name email phone")
+      .sort({ orderDate: -1 });
+
+    orderCount = orders.length;
+
+    // Only insert the regular order headers for the standalone report.
+    if (selectedReportType === REPORT_TYPES.ORDERS) {
+      rows.push(["ORDERS & PAYMENTS"]);
+
     rows.push([
-      "Total Money Received",
-      "",
-      "",
-      Math.round(
-        quickSales.reduce(
-          (total, sale) => total + sale.moneyReceived,
-          0
-        ) * 100
-      ) / 100
+      "Order #",
+      "Customer",
+      "Customer Email",
+      "Order Date",
+      "Order Summary",
+      "Total",
+      "Payment Status",
+      "Payment Date"
     ]);
+    }
+
+    for (const order of orders) {
+
+      if (selectedReportType === REPORT_TYPES.COMBINED) {
+
+        // Calculate the total quantity of items in the order.
+        const numberSold = (order.items || []).reduce(
+          (total, item) => total + (item.quantity || 0),
+          0
+        );
+
+        combinedRows.push([
+          order.orderDate?.toISOString().slice(0, 10) || "",
+          getOrderSummary(order.items),
+          numberSold,
+          order.orderTotal,
+          "Order",
+          order.orderNumber,
+          order.customerId?.name || "",
+          order.customerId?.email || "",
+          order.paymentStatus,
+          order.paymentDate?.toISOString().slice(0, 10) || ""
+        ]);
+
+      } else {
+
+        // Preserve the standalone Orders & Payments report.
+        const dataRow = [
+          order.orderNumber,
+          order.customerId?.name || "",
+          order.customerId?.email || "",
+          order.orderDate?.toISOString() || "",
+          getOrderSummary(order.items),
+          order.orderTotal,
+          order.paymentStatus,
+          order.paymentDate?.toISOString() || ""
+        ];
+
+      rows.push(dataRow);
+      dataRows.push(dataRow);  
+
+      }
+    }
+  }
+
+  // Build the unified Quick Sales + Orders & Payments report.
+  if (selectedReportType === REPORT_TYPES.COMBINED) {
+    rows.push([
+      "Purchase Date",
+      "Item(s) Sold",
+      "Number Sold",
+      "Total",
+      "Sales Type",
+      "Order #",
+      "Customer",
+      "Customer Email",
+      "Payment Status",
+      "Payment Date"
+    ]);
+    // Sort all sales by purchase date, newest first.
+    // Sort alphabetically by item when purchase dates match.
+    combinedRows.sort((a, b) => {
+      const dateComparison = String(b[0]).localeCompare(String(a[0]));
+
+      if (dateComparison !== 0) {
+        return dateComparison;
+      }
+
+      return String(a[1]).localeCompare(String(b[1]));
+    });
+    // Add the sorted combined sales rows to the report.
+    for (const row of combinedRows) {
+      rows.push(row);
+      dataRows.push(row);
+    }
   }
 
   return {
     reportType: selectedReportType,
     rows,
+    dataRows,
     orderCount,
     quickSaleCount,
     quickSaleLineItemCount

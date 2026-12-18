@@ -1,3 +1,6 @@
+/* ==================================================
+   GENERAL REPORTS PAGE STYLING
+   ================================================== */
 .reports-page .card {
   border-radius: 12px;
 }
@@ -13,6 +16,17 @@
   border-radius: 0.375rem;
 }
 
+/* Respond to the available Reports content width. */
+.reports-content {
+  container-type: inline-size;
+  container-name: reports-content;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* ==================================================
+   SPREADSHEET RESULTS
+   ================================================== */
 .report-result-box {
   border: 1px solid #dee2e6;
   border-radius: 0.375rem;
@@ -51,6 +65,544 @@
   min-width: 220px;
 }
 
+/* ==================================================
+   SPREADSHEET FORMAT EDITOR
+   ================================================== */
+/* Spreadsheet column drag handle */
+.spreadsheet-column-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  font-size: 1.25rem;
+  color: #6c757d;
+  touch-action: none;
+  user-select: none;
+}
+
+.spreadsheet-column-drag-handle:hover {
+  color: #212529;
+}
+
+.spreadsheet-column-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Appearance of the column while being dragged */
+.spreadsheet-column-item.cdk-drag-preview {
+  background-color: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 0.375rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
+}
+
+/* Indicates the position where a column will be dropped */
+.spreadsheet-column-item.cdk-drag-placeholder {
+  opacity: 0.25;
+  background-color: #e9ecef;
+  border: 1px dashed #6c757d;
+}
+
+/* Smooth column movement during drag and drop */
+.spreadsheet-column-item.cdk-drag-animating {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.spreadsheet-column-list.cdk-drop-list-dragging
+.spreadsheet-column-item:not(.cdk-drag-placeholder) {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* Indicate that a spreadsheet format is being created or edited. */
+.form-select.format-editor-active:disabled {
+  background-color: #6c757d;
+  color: #fff;
+  border-color: #6c757d;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
+/* START - STYLING FIX FOR SPREADSHEET PREVIEW ON SMALLER SCREENS */
+/* Keep the spreadsheet preview from expanding the Reports page. */
+.spreadsheet-preview-container {
+  container-type: inline-size;
+  container-name: spreadsheet-preview;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Keep all spreadsheet columns within the available table width. */
+.spreadsheet-preview-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+/* Allow column headings to wrap within their cells. */
+.spreadsheet-preview-cell {
+  vertical-align: top;
+  white-space: normal;
+}
+
+/* Display each column label horizontally by default. */
+.spreadsheet-preview-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.25em;
+}
+
+/* Keep individual words intact when wrapping column labels. */
+.spreadsheet-preview-word {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* END - STYLING FIX FOR SPREADSHEET PREVIEW ON SMALLER SCREENS */
+
+/* ==================================================
+   GOOGLE SHEETS CONFIGURATION
+   ================================================== */
+/* Keep each spreadsheet option associated with its default control. */
+/* Keep the duplicate review table within the Reports page. */
+.duplicate-review-table-container {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Make the circular record selection control easier to select. */
+.duplicate-review-table-container .form-check-input {
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: pointer;
+}
+
+/* Measure the table using its natural horizontal width. */
+.duplicate-review-table-container .table {
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Keep headings and values horizontal until space runs out. */
+.duplicate-review-value {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Fit all columns within the available width in vertical mode. */
+.duplicate-review-table-container.duplicate-table-vertical .table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+/* Rotate column headings and report values from top to bottom. */
+.duplicate-table-vertical .duplicate-review-value {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
+/* Reduce cell padding when displaying vertical data. */
+.duplicate-table-vertical th,
+.duplicate-table-vertical td {
+  text-align: center;
+  vertical-align: top;
+  padding: 0.35rem 0.1rem;
+}
+
+/* Align the mobile Append heading with the record checkboxes. */
+.mobile-duplicate-append-column {
+  width: 3.5rem;
+}
+
+/* Align mobile duplicate headings and record controls. */
+.mobile-duplicate-record-grid {
+  display: grid;
+  grid-template-columns: 3.5rem 3rem minmax(0, 1fr);
+  column-gap: 0.25rem;
+}
+
+.google-spreadsheet-option {
+  align-items: center;
+  min-width: 0;
+}
+
+.google-spreadsheet-options {
+  align-items: center;
+}
+
+/* Respond to the available card width rather than the screen width. */
+.google-sheets-configuration {
+  container-type: inline-size;
+  container-name: google-sheets;
+}
+
+/* Keep the Google Account connection and link buttons together. */
+.google-account-actions {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
+/* Keep each configuration group together. */
+.google-account-group,
+.google-spreadsheet-group {
+  flex-direction: row;
+  align-items: center;
+  max-width: 100%;
+}
+
+.google-account-status {
+  overflow-wrap: anywhere;
+}
+
+.google-account-button,
+.google-spreadsheet-controls,
+.google-spreadsheet-options,
+.google-destination-default-button {
+  flex-shrink: 0;
+}
+
+/* Allow saved spreadsheet selections to share a row with action buttons. */
+.google-saved-destination-select {
+  flex-basis: 18rem;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Allow the dropdown to shrink without hiding its action icons. */
+.google-destination-dropdown {
+  min-width: 0;
+}
+
+/* Keep the selected spreadsheet information on one line. */
+.google-destination-display {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Give the worksheet name priority over the URL. */
+.google-destination-name {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* Allow the URL to truncate before the worksheet name. */
+.google-destination-url {
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+/* Separate the worksheet name and URL. */
+.google-destination-url:not(:empty) {
+  margin-left: 1.25em;
+}
+
+/* Keep both spreadsheet action icons visible and accessible. */
+.google-destination-icon-button {
+  flex-shrink: 0;
+  min-width: 44px;  
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  --bs-btn-border-color: #ced4da;
+  --bs-btn-hover-border-color: #ced4da;
+  --bs-btn-active-border-color: #ced4da;
+}
+
+/* Allow long dropdown options to wrap inside the available width. */
+.google-destination-dropdown .dropdown-item {
+  overflow-wrap: anywhere;
+}
+
+/* Control the Google Sheets information dialog size. */
+.google-sheets-information-dialog {
+  width: calc(100% - 2rem);
+  max-width: 600px;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+/* Darken the entire page behind the information dialog. */
+.google-sheets-information-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* Google Sheets worksheet selection dialog. */
+.worksheet-selection-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow-y: auto;
+}
+
+/* Dim the application behind the worksheet selection dialog. */
+.worksheet-selection-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* Use the Bootstrap dropdown arrow instead of the
+   native details disclosure marker. */
+.worksheet-mobile-dropdown summary {
+  list-style: none;
+}
+
+.worksheet-mobile-dropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Match the default button outline to the muted text color. */
+.google-destination-default-button {
+  --bs-btn-color: var(--bs-secondary-color);
+  --bs-btn-border-color: var(--bs-secondary-color);
+  --bs-btn-hover-bg: #495057;
+  --bs-btn-hover-border-color: #495057;
+  --bs-btn-hover-color: #fff;
+}
+
+/* ==================================================
+   RESPONSIVE DROPDOWN SELECTION GROUPS
+   ================================================== */
+/* Keep default controls beside their labels when possible,
+   allowing them to fill the available width when wrapped. */
+.report-default-heading {
+  width: fit-content;
+  max-width: 100%;
+}
+
+/* Give dropdowns the full available width at narrower sizes. */
+.report-selection-group {
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Stack the saved spreadsheet dropdown and its related icons. */
+.report-selection-controls {
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+/* Move the external-link and information buttons above the dropdown. */
+.report-selection-icons {
+  order: -1;
+  width: 100%;
+}
+
+/* Divide the available width equally between the two icon buttons. */
+.report-selection-icons > .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Allow independent management buttons to stack. */
+.report-selection-actions {
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+}
+/* ==================================================
+   GOOGLE SHEETS EXPORT WARNINGS
+   ================================================== */
+
+/* Respond to the available warning card width. */
+.export-warning-container {
+  container-type: inline-size;
+  container-name: export-warning;
+}
+
+/* Stack warning buttons at full width when space is limited. */
+.export-warning-buttons,
+.export-warning-continue-button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ==================================================
+   CONTAINER QUERIES
+   ================================================== */
+   /* Duplicate review buttons require additional horizontal space. */
+@container export-warning (min-width: 920px) {
+  .duplicate-warning-buttons {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+}
+
+/* Display export warning buttons horizontally when space allows. */
+@container export-warning (min-width: 740px) {
+  .export-warning-buttons:not(.duplicate-warning-buttons),
+  .export-warning-continue-button {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+}
+
+/* Move the labels above their respective controls. */
+@container google-sheets (max-width: 58rem) {
+  .google-account-group,
+  .google-spreadsheet-group {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .google-account-group {
+    width: max-content;
+    min-width: min(100%, 14rem);
+    flex-shrink: 1;
+  }
+
+  .google-spreadsheet-group {
+    width: max-content;
+  }
+}
+
+/* Allow the connection message to wrap before moving the
+   Google Spreadsheet group to the next line. */
+@container google-sheets (min-width: 33rem) and (max-width: 58rem) {
+  .google-sheets-configuration-layout {
+    flex-wrap: nowrap !important;
+  }
+
+  .google-account-group {
+    min-width: 14rem;
+  }
+}
+
+/* Keep New and Existing side by side while moving their
+   default controls underneath when space is limited. */
+@container google-sheets (max-width: 40rem) {
+  /* Vertically center the default indicator with the default button. */
+  .google-spreadsheet-option > span {
+    min-height: calc(1.8125rem + 2px);
+    display: flex;
+    align-items: center;
+}
+
+  .google-spreadsheet-controls {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .google-spreadsheet-options {
+    align-items: flex-end;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .google-spreadsheet-option {
+    flex-direction: column-reverse;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .google-spreadsheet-option .google-destination-default-button {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+}
+
+/* Move the entire Google Spreadsheet group to the next line. */
+@container google-sheets (max-width: 32.99rem) {
+  .google-sheets-configuration-layout {
+    flex-direction: column;
+  }
+}
+
+/* Move Set as Default beneath the selection options. */
+@container google-sheets (max-width: 18rem) {
+  .google-spreadsheet-controls {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+
+  .google-spreadsheet-controls .google-destination-default-button {
+    width: 100%;
+  }
+
+  .google-account-button {
+    white-space: normal !important;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+}
+
+/* START - STYLING FIX FOR SPREADSHEET PREVIEW ON SMALLER SCREENS */
+/* Display column labels vertically when horizontal words
+   no longer fit comfortably. */
+@container spreadsheet-preview (max-width: 48rem) {
+  .spreadsheet-preview-label {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0.15rem;
+  }
+
+  .spreadsheet-preview-word {
+    writing-mode: vertical-rl;
+    text-orientation: sideways;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .spreadsheet-preview-cell {
+    padding: 0.25rem 0.1rem;
+  }
+}
+
+/* Stack vertical words end to end when they can no longer
+   fit side by side. */
+@container spreadsheet-preview (max-width: 27rem) {
+  .spreadsheet-preview-label {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25em;
+  }
+
+  .spreadsheet-preview-word {
+    font-size: 0.85rem;
+  }
+}
+/* END - STYLING FIX FOR SPREADSHEET PREVIEW ON SMALLER SCREENS */
+
+/* ==================================================
+   MEDIA QUERIES
+   ================================================== */
+/* Restore the horizontal dropdown and button layout
+   when sufficient Reports content width is available. */
+@media (min-width: 768px) {
+  @container reports-content (min-width: 42rem) {
+
+    .report-selection-group {
+      flex: 1 1 22rem;
+    }
+
+    .report-selection-controls {
+      flex-direction: row;
+      align-items: center;
+    }
+
+    .report-selection-icons {
+      order: 0;
+      width: auto;
+      flex-shrink: 0;
+    }
+
+    .report-selection-icons > .btn {
+      flex: 0 0 auto;
+      min-width: 44px;
+    }
+
+    .report-selection-actions {
+      flex-direction: row;
+      align-items: center;
+      width: auto;
+    }
+
+  }
+}
+
 @media (max-width: 767.98px) {
   .reports-download-btn {
     width: 100%;
@@ -65,5 +617,10 @@
 
   .reports-results-card .card-body {
     padding: 0;
+  }
+
+  /* Prioritize the worksheet name on smaller screens. */
+  .google-destination-url {
+    display: none;
   }
 }

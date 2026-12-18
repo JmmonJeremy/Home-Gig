@@ -1,10 +1,11 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CustomerService } from '../../services/customer.service';
 import { OrderService } from '../../services/order.service';
 import { ProductService } from '../../services/product.service';
 import { SearchService } from '../../services/search.service';
+import { AuthService } from '../../services/auth.service';
 import { matchesSearchQuery } from '../../utils/search.util';
 
 @Component({
@@ -24,14 +25,35 @@ export class Orders implements OnInit, OnDestroy {
   calculatedTotalSuggestion: number | null = null;
   isLoading = false;
   searchQuery = '';
+  businessTimeZone = '';
+  isLoadingBusinessTimeZone = true;
+  businessTimeZoneError = '';
   private readonly subscriptions = new Subscription();
+  // Scroll to the inline form when it becomes visible.
+  @ViewChild('inlineDetails')
+  set inlineDetails(section: ElementRef<HTMLElement> | undefined) {
+    if (section) {
+      requestAnimationFrame(() => {
+        if (
+          section.nativeElement.isConnected &&
+          section.nativeElement.getClientRects().length > 0
+        ) {
+          section.nativeElement.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }
+      });
+    }
+  }
 
   constructor(
     private customerService: CustomerService,
     private orderService: OrderService,
     private productService: ProductService,
     private router: Router,
-    private searchService: SearchService
+    private searchService: SearchService,
+    private authService: AuthService
   ) {}  
 
   ngOnInit(): void {
@@ -41,7 +63,7 @@ export class Orders implements OnInit, OnDestroy {
         this.applySearch();
       })
     );
-
+    this.loadBusinessTimeZone();
     this.loadOrders();
     this.loadCustomers();
     this.loadProducts();
@@ -70,6 +92,34 @@ export class Orders implements OnInit, OnDestroy {
         this.isLoading = false;
       }
     });
+  }
+
+  // Retrieve the business owner's saved time zone.
+  private loadBusinessTimeZone(): void {
+    this.isLoadingBusinessTimeZone = true;
+    this.businessTimeZoneError = '';
+
+    this.subscriptions.add(
+      this.authService.getCurrentUser().subscribe({
+        next: (response) => {
+          this.businessTimeZone = response.user.timeZone || '';
+
+          if (!this.businessTimeZone) {
+            this.businessTimeZoneError =
+              'The business time zone is not configured.';
+          }
+
+          this.isLoadingBusinessTimeZone = false;
+        },
+
+        error: () => {
+          this.businessTimeZoneError =
+            'Failed to retrieve the business time zone.';
+
+          this.isLoadingBusinessTimeZone = false;
+        }
+      })
+    );
   }
 
   loadProducts(): void {
@@ -105,6 +155,9 @@ export class Orders implements OnInit, OnDestroy {
   }
 
   addOrderInline(): void {
+    if (this.isLoadingBusinessTimeZone || !this.businessTimeZone) {
+      return;
+    }
     this.formErrorMessage = '';
     this.calculatedTotalSuggestion = null;
     this.selectedOrder = {
@@ -112,7 +165,7 @@ export class Orders implements OnInit, OnDestroy {
       customerId: '',
       customerNameInput: '',
       showCustomerDropdown: false,
-      orderDateInput: new Date().toISOString().split('T')[0],
+      orderDateInput: this.getTodayInputValue(),
       paymentDateInput: '',
       items: [
         {
@@ -199,7 +252,7 @@ export class Orders implements OnInit, OnDestroy {
 
   onSelectedOrderPaymentStatusChange(): void {
     if (this.selectedOrder.paymentStatus === 'Paid' && !this.selectedOrder.paymentDateInput) {
-      this.selectedOrder.paymentDateInput = new Date().toISOString().split('T')[0];
+      this.selectedOrder.paymentDateInput = this.getTodayInputValue();
 
       if (
         this.selectedOrder.orderDateInput &&
@@ -264,6 +317,12 @@ export class Orders implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.formErrorMessage = '';
     this.calculatedTotalSuggestion = null;
+
+    if (this.isLoadingBusinessTimeZone || !this.businessTimeZone) {
+      this.formErrorMessage =
+        'The business time zone must be available before saving an order.';
+      return;
+    }
 
     if (!this.selectedOrder.customerNameInput.trim()) {
       this.formErrorMessage = 'A customer name is required.';
@@ -335,7 +394,7 @@ export class Orders implements OnInit, OnDestroy {
     }
 
     if (this.selectedOrder.paymentStatus === 'Paid' && !this.selectedOrder.paymentDateInput) {
-      this.selectedOrder.paymentDateInput = new Date().toISOString().split('T')[0];
+      this.selectedOrder.paymentDateInput = this.getTodayInputValue();
 
       if (this.selectedOrder.paymentDateInput < this.selectedOrder.orderDateInput) {
         this.selectedOrder.paymentDateInput = this.selectedOrder.orderDateInput;
@@ -453,14 +512,37 @@ export class Orders implements OnInit, OnDestroy {
     return this.customers.find((customer) => customer.name.toLowerCase() === normalizedName);
   }
 
+  // Retrieve today's calendar date in the business owner's time zone.
+  private getTodayInputValue(): string {
+    if (!this.businessTimeZone) {
+      return '';
+    }
+
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: this.businessTimeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+
+    const year = parts.find(part => part.type === 'year')?.value;
+    const month = parts.find(part => part.type === 'month')?.value;
+    const day = parts.find(part => part.type === 'day')?.value;
+
+    return `${year}-${month}-${day}`;
+  }
+
   private isValidDateInput(value: string): boolean {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
       return false;
     }
 
-    const date = new Date(`${value}T00:00:00`);
+    const date = new Date(`${value}T00:00:00.000Z`);
 
-    return !Number.isNaN(date.getTime());
+    return (
+      !Number.isNaN(date.getTime()) &&
+      date.toISOString().slice(0, 10) === value
+    );
   }
 
   private roundCurrency(value: number): number {
