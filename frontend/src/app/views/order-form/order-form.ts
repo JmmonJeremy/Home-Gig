@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { AfterViewInit, Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CustomerService } from '../../services/customer.service';
 import { OrderService } from '../../services/order.service';
@@ -19,7 +19,7 @@ interface OrderItemForm {
   templateUrl: './order-form.html',
   styleUrl: './order-form.css',
 })
-export class OrderForm implements OnInit {
+export class OrderForm implements OnInit, AfterViewInit {
   orderId: string | null = null;
   isEditMode = false;
   errorMessage = '';
@@ -63,6 +63,17 @@ export class OrderForm implements OnInit {
     if (this.isEditMode && this.orderId) {
       this.loadOrder(this.orderId);
     }
+  }
+
+  // Bring the top of the dedicated form into view.
+  ngAfterViewInit(): void {
+    requestAnimationFrame(() => {
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: 'instant'
+      });
+    });
   }
 
   // Retrieve the business owner's saved time zone.

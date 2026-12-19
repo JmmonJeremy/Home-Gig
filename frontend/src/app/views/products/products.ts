@@ -67,14 +67,16 @@ export class Products implements OnInit, OnDestroy {
       })
     );
 
-    this.loadProducts();
+    this.loadProducts(
+  this.router.parseUrl(this.router.url).queryParamMap.get('inline') ?? undefined
+);
   }
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
   }
 
-  loadProducts(): void {
+  loadProducts(inline?: string): void {
     this.isLoading = true;
     this.errorMessage = '';
 
@@ -83,6 +85,20 @@ export class Products implements OnInit, OnDestroy {
         this.products = products;
         this.applySearch();
         this.isLoading = false;
+        // Open the inline form requested by the dedicated form page.
+        if (inline && window.matchMedia('(min-width: 768px)').matches) {
+          if (inline === 'new') {
+            this.addProductInline();
+          } else {
+            const product = this.products.find(
+              product => product._id === inline
+            );
+
+            if (product) {
+              this.selectProduct(product);
+            }
+          }
+        }
       },
       error: () => {
         this.errorMessage = 'Failed to load products.';

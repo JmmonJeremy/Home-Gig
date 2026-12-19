@@ -26,6 +26,16 @@
   <form (ngSubmit)="onSubmit()">
     <div class="card customer-form-card">
       <div class="card-body">
+        <div class="d-none d-md-flex mb-3">
+          <a
+            class="d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none"
+            routerLink="/customers"
+            [queryParams]="{ inline: isEditMode ? customerId : 'new' }"
+          >
+            Use Inline Form
+            <i class="bi bi-arrow-down-right" aria-hidden="true"></i>
+          </a>
+        </div>        
         <div class="mb-3">
           <label for="name" class="form-label text-muted">Customer Name</label>
           <input
@@ -69,6 +79,16 @@
             [(ngModel)]="customer.notes"
           ></textarea>
         </div>
+        <div class="d-none d-md-flex justify-content-end mt-3">
+          <a
+            class="d-inline-flex align-items-center gap-1 fw-semibold text-decoration-none"
+            routerLink="/customers"
+            [queryParams]="{ inline: isEditMode ? customerId : 'new' }"
+          >
+            Use Inline Form
+            <i class="bi bi-arrow-down-right" aria-hidden="true"></i>
+          </a>
+        </div>        
       </div>
     </div>
 

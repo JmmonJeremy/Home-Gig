@@ -28,6 +28,7 @@ export class Orders implements OnInit, OnDestroy {
   businessTimeZone = '';
   isLoadingBusinessTimeZone = true;
   businessTimeZoneError = '';
+  private pendingInlineForm = '';
   private readonly subscriptions = new Subscription();
   // Scroll to the inline form when it becomes visible.
   @ViewChild('inlineDetails')
@@ -63,8 +64,12 @@ export class Orders implements OnInit, OnDestroy {
         this.applySearch();
       })
     );
-    this.loadBusinessTimeZone();
+    if (window.matchMedia('(min-width: 768px)').matches) {
+      this.pendingInlineForm =
+        this.router.parseUrl(this.router.url).queryParamMap.get('inline') ?? '';
+    }
     this.loadOrders();
+    this.loadBusinessTimeZone();    
     this.loadCustomers();
     this.loadProducts();
   }
@@ -86,10 +91,12 @@ export class Orders implements OnInit, OnDestroy {
 
         this.applySearch();
         this.isLoading = false;
+        this.openRequestedInlineForm();
       },
       error: () => {
         this.errorMessage = 'Failed to load orders.';
         this.isLoading = false;
+        this.pendingInlineForm = '';
       }
     });
   }
@@ -110,6 +117,7 @@ export class Orders implements OnInit, OnDestroy {
           }
 
           this.isLoadingBusinessTimeZone = false;
+          this.openRequestedInlineForm();
         },
 
         error: () => {
@@ -152,6 +160,33 @@ export class Orders implements OnInit, OnDestroy {
     return order.items
       .map((item: any) => `${item.productName} x${item.quantity}`)
       .join(', ');
+  }
+
+  // Wait until orders and the business time zone are ready.
+  private openRequestedInlineForm(): void {
+    if (
+      !this.pendingInlineForm ||
+      this.isLoading ||
+      this.isLoadingBusinessTimeZone ||
+      !this.businessTimeZone
+    ) {
+      return;
+    }
+
+    const inline = this.pendingInlineForm;
+    this.pendingInlineForm = '';
+
+    if (inline === 'new') {
+      this.addOrderInline();
+    } else {
+      const order = this.orders.find(
+        order => order._id === inline
+      );
+
+      if (order) {
+        this.selectOrder(order);
+      }
+    }
   }
 
   addOrderInline(): void {

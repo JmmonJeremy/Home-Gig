@@ -52,14 +52,16 @@ export class Customers implements OnInit, OnDestroy {
       })
     );
 
-    this.loadCustomers();
+    this.loadCustomers(
+  this.router.parseUrl(this.router.url).queryParamMap.get('inline') ?? undefined
+);
   }
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
   }
 
-  loadCustomers(): void {
+  loadCustomers(inline?: string): void {
     this.isLoading = true;
     this.errorMessage = '';
 
@@ -68,6 +70,20 @@ export class Customers implements OnInit, OnDestroy {
         this.customers = customers;
         this.applySearch();
         this.isLoading = false;
+        // Open the inline form requested by the dedicated form page.
+        if (inline && window.matchMedia('(min-width: 768px)').matches) {
+          if (inline === 'new') {
+            this.addCustomerInline();
+          } else {
+            const customer = this.customers.find(
+              customer => customer._id === inline
+            );
+
+            if (customer) {
+              this.selectCustomer(customer);
+            }
+          }
+        }
       },
       error: () => {
         this.errorMessage = 'Failed to load customers.';
