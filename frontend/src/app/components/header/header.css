@@ -82,11 +82,35 @@
   background-color: #ffffff;
 }
 
-/* Match the Quick Sale button color on the search input. */
-.search-box input.quick-sale-search-input {
-  border-color: #87ceeb;
+/* Match the Add button palette for the active management section. */
+.header-search-section[data-search-theme="customers"] {
+  --search-accent: #7d3c98;
+  --search-accent-hover: #6c3483;
+  --search-outline: #161616;
+}
+
+.header-search-section[data-search-theme="products"] {
+  --search-accent: #f4c542;
+  --search-accent-hover: #f2bd2c;
+  --search-outline: #161616;
+}
+
+.header-search-section[data-search-theme="orders"] {
+  --search-accent: var(--bs-primary, #0d6efd);
+  --search-accent-hover: #0b5ed7;
+  --search-outline: #161616;
+}
+
+.header-search-section[data-search-theme="quick-sale"] {
+  --search-accent: #87ceeb;
+  --search-accent-hover: #6bbbdc;
+  --search-outline: #17365d;
+}
+
+.header-search-section[data-search-theme] .search-box input {
+  border-color: var(--search-accent);
   border-width: 2px;
-  outline: 1px solid #17365d;
+  outline: 1px solid var(--search-outline);
 }
 
 .search-box input.has-clear {
@@ -128,28 +152,26 @@
   border-color: #dee2e6;
 }
 
-/* Match the Quick Sale button colors. */
-.quick-sale-search-filter {
-  color: #87ceeb;
-  -webkit-text-stroke: 1px #17365d;
+/* Match the search and filter icons to the current section's colors. */
+.header-search-section[data-search-theme] .search-icon,
+.management-search-filter {
+  color: var(--search-accent);
+  -webkit-text-stroke: 1px var(--search-outline);
 }
 
-/* Match the Quick Sale search icon with the filter icon. */
-.search-icon.quick-sale-search-icon {
-  color: #87ceeb;
-  -webkit-text-stroke: 1px #17365d;
+.management-search-filter:hover,
+.management-search-filter:focus-visible {
+  color: var(--search-accent-hover);
 }
 
-.quick-sale-search-filter:hover,
-.quick-sale-search-filter:focus-visible {
-  color: #6bbbdc;
-}
-
-/* Keep advanced search assistance within the available search width. */
-.quick-sale-search-options {
+/* Keep long filter menus usable on short desktop and mobile screens. */
+.management-search-options {
   min-width: 0;
-  border: 2px solid #87ceeb;
-  outline: 1px solid #17365d;
+  border: 2px solid var(--search-accent);
+  outline: 1px solid var(--search-outline);
+  max-height: calc(100dvh - 10rem);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
 }
 
 .profile-button {
