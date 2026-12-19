@@ -108,12 +108,12 @@ readonly searchCategories = [
 
     // Apply a selected search expression while preserving the search value.
     applyQuickSaleSearchOption(
-      option: 'exact' | 'qty' | 'amount'
+      option: 'exact' | 'date' | 'item' | 'qty' | 'amount'
     ): void {
       let value = this.searchText.trim();
 
       // Remove an existing column-specific search expression.
-      value = value.replace(/^(qty:|amount:)/i, '').trim();
+      value = value.replace(/^(date:|item:|qty:|amount:)/i, '').trim();
 
       // Remove existing quotation marks before applying another option.
       if (value.startsWith('"') && value.endsWith('"')) {
@@ -133,6 +133,11 @@ readonly searchCategories = [
 
         if (!input) {
           return;
+        }
+
+        // Ensure the input contains the updated query before positioning the cursor.
+        if (input.value !== query) {
+          input.value = query;
         }
 
         input.focus();
@@ -183,6 +188,32 @@ readonly searchCategories = [
       }, 0);
     });
   }
+
+    // Identify the management section being searched.
+    get searchPlaceholder(): string {
+      const url = this.router.url.split('?')[0];
+
+      switch (url) {
+        case '/customers':
+          return 'Search Customers';
+
+        case '/products':
+          return 'Search Products';
+
+        case '/orders':
+          return 'Search Orders';
+
+        case '/quick-sale':
+          return 'Search Quick Sales';
+
+        case '/dashboard':
+        case '/reports':
+          return 'Search by Category';
+
+        default:
+          return 'Search';
+      }
+    }
 
   showsSearchCategoryDropdown(): boolean {
     const url = this.router.url.split('?')[0];

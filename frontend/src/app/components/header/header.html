@@ -44,7 +44,8 @@
         <input
           #appSearchInput
           type="text"
-          placeholder="Search"
+          [placeholder]="searchPlaceholder"
+          [attr.aria-label]="searchPlaceholder"
           class="form-control"
           [class.has-clear]="searchText.length > 0"
           [ngModel]="searchText"
@@ -134,6 +135,40 @@
                   </p>
 
                   <code>"Eggs"</code>
+                </div>
+
+                <!-- Date column search -->
+                <div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="applyQuickSaleSearchOption('date')"
+                  >
+                    Date
+                  </button>
+
+                  <p class="small mt-1 mb-0">
+                    Search only the Date column.
+                  </p>
+
+                  <code>date:12/08/26</code>
+                </div>
+
+                <!-- Item Sold column search -->
+                <div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="applyQuickSaleSearchOption('item')"
+                  >
+                    Item Sold
+                  </button>
+
+                  <p class="small mt-1 mb-0">
+                    Search only the Item Sold column.
+                  </p>
+
+                  <code>item:Eggs</code>
                 </div>
 
                 <!-- Quantity column search -->

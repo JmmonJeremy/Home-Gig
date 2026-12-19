@@ -295,6 +295,25 @@ export class QuickSale implements OnInit, OnDestroy {
     }
 
     return this.historyItems.filter((sale) => {
+      // Search only the Date column using supported date formats.
+      if (query.startsWith('date:')) {
+        const value = query.slice(5).trim();
+
+        return (
+          value !== '' &&
+          this.matchesHistoryDate(sale.date, value)
+        );
+      }
+
+      // Search only the Item Sold column using partial matching.
+      if (query.startsWith('item:')) {
+        const value = query.slice(5).trim();
+
+        return (
+          value !== '' &&
+          sale.productName.toLowerCase().includes(value)
+        );
+      }
 
       // Search for an exact quantity sold.
       if (query.startsWith('qty:')) {
