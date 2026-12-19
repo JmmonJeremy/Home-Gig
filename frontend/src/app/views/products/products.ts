@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { ProductService } from '../../services/product.service';
 import { SearchService } from '../../services/search.service';
-import { matchesSearchQuery } from '../../utils/search.util';
+import { matchesManagementSearch } from '../../utils/search.util';
 
 @Component({
   selector: 'app-products',
@@ -194,12 +194,14 @@ export class Products implements OnInit, OnDestroy {
     }
 
     this.filteredProducts = this.products.filter((product) =>
-      matchesSearchQuery(
-        this.searchQuery,
-        product.name,
-        product.inventoryQuantity,
-        product.price
-      )
+      matchesManagementSearch(this.searchQuery, [
+        { key: 'name', value: product.name },
+        { key: 'inventory', value: product.inventoryQuantity, kind: 'number' },
+        { key: 'status', value: product.inventoryQuantity >= 10
+          ? 'In Stock'
+          : product.inventoryQuantity >= 4 ? 'Low Stock' : 'Critical Level', kind: 'status' },
+        { key: 'price', value: product.price, kind: 'money' }
+      ])
     );
   }
 }

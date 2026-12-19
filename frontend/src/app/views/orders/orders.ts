@@ -6,7 +6,7 @@ import { OrderService } from '../../services/order.service';
 import { ProductService } from '../../services/product.service';
 import { SearchService } from '../../services/search.service';
 import { AuthService } from '../../services/auth.service';
-import { matchesSearchQuery } from '../../utils/search.util';
+import { matchesManagementSearch } from '../../utils/search.util';
 
 @Component({
   selector: 'app-orders',
@@ -518,15 +518,15 @@ export class Orders implements OnInit, OnDestroy {
     }
 
     this.filteredOrders = this.orders.filter((order) =>
-      matchesSearchQuery(
-        this.searchQuery,
-        order.orderNumber,
-        order.customerId?.name,
-        order.orderDate,
-        this.getOrderSummary(order),
-        order.paymentStatus,
-        order.paymentDate
-      )
+      matchesManagementSearch(this.searchQuery, [
+        { key: 'order', value: order.orderNumber, kind: 'identifier' },
+        { key: 'customer', value: order.customerId?.name },
+        { key: 'date', value: order.orderDate, kind: 'date' },
+        { key: 'item', value: this.getOrderSummary(order) },
+        { key: 'amount', value: order.orderTotal, kind: 'money' },
+        { key: 'status', value: order.paymentStatus, kind: 'status' },
+        { key: 'payment-date', value: order.paymentDate, kind: 'date' }
+      ])
     );
   }
 

@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CustomerService } from '../../services/customer.service';
 import { SearchService } from '../../services/search.service';
-import { matchesSearchQuery } from '../../utils/search.util';
+import { matchesManagementSearch } from '../../utils/search.util';
 
 @Component({
   selector: 'app-customers',
@@ -195,13 +195,12 @@ export class Customers implements OnInit, OnDestroy {
     }
 
     this.filteredCustomers = this.customers.filter((customer) =>
-      matchesSearchQuery(
-        this.searchQuery,
-        customer.name,
-        customer.phone,
-        customer.email,
-        customer.notes
-      )
+      matchesManagementSearch(this.searchQuery, [
+        { key: 'name', value: customer.name },
+        { key: 'phone', value: customer.phone, kind: 'phone' },
+        { key: 'email', value: customer.email },
+        { key: 'notes', value: customer.notes }
+      ])
     );
   }
 

@@ -94,3 +94,116 @@ function matchesOrderedSubsequence(haystack: string, needle: string): boolean {
 
   return needleIndex === needle.length;
 }
+
+// Column-aware searches for Customers, Products, and Orders. Quick Sales
+// retains its existing specialized search implementation.
+export interface ManagementSearchField {
+  key: string;
+  value: unknown;
+  kind?: 'text' | 'phone' | 'number' | 'money' | 'date' | 'status' | 'identifier';
+}
+
+export function matchesManagementSearch(
+  query: string,
+  fields: readonly ManagementSearchField[]
+): boolean {
+  const needle = query.trim().toLowerCase();
+  if (!needle) {
+    return true;
+  }
+
+  if (needle.startsWith('"') && needle.endsWith('"')) {
+    const term = needle.slice(1, -1).trim();
+    return term !== '' && fields.some(field => matchesManagementField(field, term, true));
+  }
+
+  const colon = needle.indexOf(':');
+  if (colon >= 0) {
+    const field = fields.find(entry => entry.key === needle.slice(0, colon));
+    if (field) {
+      const term = needle.slice(colon + 1).trim();
+      return term !== '' && matchesManagementField(field, term, false);
+    }
+  }
+
+  // In Orders, a standalone Paid/Unpaid search must not match the other status.
+  const paymentStatus = fields.find(field => field.key === 'status' && field.kind === 'status');
+  if (paymentStatus && fields.some(field => field.key === 'payment-date') &&
+      (needle === 'paid' || needle === 'unpaid')) {
+    return matchesManagementField(paymentStatus, needle, true);
+  }
+
+  // Preserve the existing general search behavior for unqualified searches.
+  return matchesSearchQuery(needle, ...fields.map(field => field.value));
+}
+
+function matchesManagementField(
+  field: ManagementSearchField,
+  term: string,
+  exact: boolean
+): boolean {
+  if (field.value === null || field.value === undefined) {
+    return false;
+  }
+
+  const raw = String(field.value).trim().toLowerCase();
+  if (!raw) {
+    return false;
+  }
+
+  switch (field.kind) {
+    case 'number':
+    case 'money': {
+      const cleaned = field.kind === 'money' ? term.replace(/[$,]/g, '').trim() : term;
+      // Do not interpret an empty, malformed, or non-finite value as zero.
+      return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned) &&
+        Number.isFinite(Number(raw)) &&
+        Number(raw) === Number(cleaned);
+    }
+
+    case 'date':
+      return managementDateVariants(raw, exact).includes(term.replace(/-/g, '/'));
+
+    case 'phone': {
+      if (!/^[\d().+\s-]+$/.test(term)) {
+        return false;
+      }
+      const digits = term.replace(/\D/g, '');
+      const phone = raw.replace(/\D/g, '');
+      return digits !== '' && (exact ? phone === digits : phone.includes(digits));
+    }
+
+    case 'identifier':
+      return raw === term.replace(/^#\s*/, '');
+
+    case 'status':
+      return raw === term;
+
+    default:
+      return exact ? raw === term : raw.includes(term);
+  }
+}
+
+// Dates are displayed in UTC in the Orders list. Match the stored calendar
+// date without converting it to the browser's local time zone.
+function managementDateVariants(raw: string, exact: boolean): string[] {
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|t)/.exec(raw);
+  if (!match) {
+    return [];
+  }
+  const [, year, month, day] = match;
+  const shortYear = year.slice(-2);
+  const months = new Set([month, String(Number(month))]);
+  const days = new Set([day, String(Number(day))]);
+  const formats = new Set<string>(exact ? [] : [year, shortYear, ...months, ...days]);
+  for (const m of months) {
+    if (!exact) formats.add(year + '/' + m);
+    for (const d of days) {
+      if (!exact) formats.add(m + '/' + d);
+      formats.add(m + '/' + d + '/' + shortYear);
+      formats.add(m + '/' + d + '/' + year);
+      formats.add(year + '/' + m + '/' + d);
+    }
+  }
+  return [...formats];
+}

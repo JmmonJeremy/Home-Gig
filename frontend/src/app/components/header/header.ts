@@ -5,6 +5,73 @@ import { AuthService } from '../../services/auth.service';
 import { CustomerService } from '../../services/customer.service';
 import { SearchService } from '../../services/search.service';
 
+type SearchTheme = 'customers' | 'products' | 'orders' | 'quick-sale';
+
+interface SearchOption {
+  key: string;
+  label: string;
+  description: string;
+  example: string;
+}
+
+interface SearchConfig {
+  title: string;
+  options: readonly SearchOption[];
+}
+
+// Keep the option labels and expressions together for the shared search panel.
+const SEARCH_CONFIG: Record<SearchTheme, SearchConfig> = {
+  customers: {
+    title: 'Customer',
+    options: [
+      { key: 'exact', label: 'Exact Match', description: 'Match an entire field value.', example: '"Sarah Johnson"' },
+      { key: 'name', label: 'Customer', description: 'Search only customer names.', example: 'name:Sarah' },
+      { key: 'phone', label: 'Phone Number', description: 'Search only phone numbers.', example: 'phone:555' },
+      { key: 'email', label: 'Email', description: 'Search only email addresses.', example: 'email:example.com' },
+      { key: 'notes', label: 'Notes', description: 'Search only customer notes.', example: 'notes:pickup' }
+    ]
+  },
+  products: {
+    title: 'Product',
+    options: [
+      { key: 'exact', label: 'Exact Match', description: 'Match an entire field value.', example: '"Eggs"' },
+      { key: 'name', label: 'Product', description: 'Search only product names.', example: 'name:Eggs' },
+      { key: 'inventory', label: 'Inventory', description: 'Match the exact inventory quantity.', example: 'inventory:4' },
+      { key: 'status', label: 'Stock Status', description: 'Match In Stock, Low Stock, or Critical Level.', example: 'status:Low Stock' },
+      { key: 'price', label: 'Price', description: 'Match the exact price.', example: 'price:5' }
+    ]
+  },
+  orders: {
+    title: 'Order',
+    options: [
+      { key: 'exact', label: 'Exact Match', description: 'Match an entire field value.', example: '"Paid"' },
+      { key: 'order', label: 'Order #', description: 'Match the exact order number.', example: 'order:1014' },
+      { key: 'customer', label: 'Customer', description: 'Search only customer names.', example: 'customer:Sarah' },
+      { key: 'date', label: 'Order Date', description: 'Search only order dates.', example: 'date:12/08/26' },
+      { key: 'item', label: 'Order Summary', description: 'Search only order items and quantities.', example: 'item:Eggs' },
+      { key: 'amount', label: 'Total', description: 'Match the exact order total.', example: 'amount:20' },
+      { key: 'status', label: 'Payment Status', description: 'Match Paid or Unpaid exactly.', example: 'status:Paid' },
+      { key: 'payment-date', label: 'Payment Date', description: 'Search only payment dates.', example: 'payment-date:12/08/26' }
+    ]
+  },
+  'quick-sale': {
+    title: 'Quick Sales',
+    options: [
+      { key: 'exact', label: 'Exact Match', description: 'Match an exact product name, quantity, or amount.', example: '"Eggs"' },
+      { key: 'date', label: 'Date', description: 'Search only the Date column.', example: 'date:12/08/26' },
+      { key: 'item', label: 'Item Sold', description: 'Search only the Item Sold column.', example: 'item:Eggs' },
+      { key: 'qty', label: 'Number Sold', description: 'Search only the Number Sold column.', example: 'qty:4' },
+      { key: 'amount', label: 'Money Received', description: 'Search only the Money Received column.', example: 'amount:20' }
+    ]
+  }
+};
+
+const SEARCH_PREFIXES = new Set(
+  Object.values(SEARCH_CONFIG).flatMap(config =>
+    config.options.filter(option => option.key !== 'exact').map(option => option.key)
+  )
+);
+
 @Component({
   selector: 'app-header',
   standalone: false,
@@ -15,7 +82,7 @@ export class Header implements OnInit, OnDestroy {
   infoMessage = '';
   searchText = '';
   showSearchCategories = false;
-  showQuickSaleSearchOptions = false;
+  showSearchOptions = false;
   customerCount: number | null = null;
 readonly searchCategories = [ 
   { label: 'Customers', path: '/customers' },
@@ -50,7 +117,15 @@ readonly searchCategories = [
     this.subscriptions.add(
       this.router.events.subscribe((event) => {
         if (event instanceof NavigationEnd) {
-          this.showQuickSaleSearchOptions = false;
+          this.showSearchOptions = false;
+          // Carry the search value across list pages, not an unsupported filter.
+          const config = this.searchConfig;
+          const colon = this.searchText.indexOf(':');
+          const prefix = this.searchText.slice(0, colon).trim().toLowerCase();
+          if (config && colon >= 0 && SEARCH_PREFIXES.has(prefix) &&
+              !config.options.some(option => option.key === prefix)) {
+            this.onSearchInput(this.searchText.slice(colon + 1).trim());
+          }
           if (event.urlAfterRedirects.split('?')[0] !== '/login') {
             this.loadCustomerCount();
           } else {
@@ -92,63 +167,66 @@ readonly searchCategories = [
     this.searchService.setQuery(value);
   }
 
-    // Display advanced search assistance only in Quick Sales History.
-    get isQuickSaleHistoryPage(): boolean {
-      return (
-        this.router.url.split('?')[0] === '/quick-sale' &&
-        !this.isQuickSaleFormPage
-      );
+  // Select the appropriate search configuration and color for each list page.
+  get searchTheme(): SearchTheme | null {
+    if (this.isFormPage) {
+      return null;
     }
 
-    // Open or close the Quick Sales search assistance panel.
-    toggleQuickSaleSearchOptions(): void {
-      this.showQuickSaleSearchOptions =
-        !this.showQuickSaleSearchOptions;
+    const path = this.router.url.split('?')[0];
+    switch (path) {
+      case '/customers': return 'customers';
+      case '/products': return 'products';
+      case '/orders': return 'orders';
+      case '/quick-sale': return 'quick-sale';
+      default: return null;
+    }
+  }
+
+  get searchConfig(): SearchConfig | null {
+    const theme = this.searchTheme;
+    return theme ? SEARCH_CONFIG[theme] : null;
+  }
+
+  toggleSearchOptions(): void {
+    this.showSearchOptions = !this.showSearchOptions;
+  }
+
+  // Apply a filter without losing an already entered search value.
+  applySearchOption(option: string): void {
+    if (!this.searchConfig?.options.some(entry => entry.key === option)) {
+      return;
     }
 
-    // Apply a selected search expression while preserving the search value.
-    applyQuickSaleSearchOption(
-      option: 'exact' | 'date' | 'item' | 'qty' | 'amount'
-    ): void {
-      let value = this.searchText.trim();
+    let value = this.searchText.trim();
+    const colon = value.indexOf(':');
+    if (colon >= 0 && SEARCH_PREFIXES.has(value.slice(0, colon).toLowerCase())) {
+      value = value.slice(colon + 1).trim();
+    }
 
-      // Remove an existing column-specific search expression.
-      value = value.replace(/^(date:|item:|qty:|amount:)/i, '').trim();
+    if (value.startsWith('"') && value.endsWith('"')) {
+      value = value.slice(1, -1);
+    }
 
-      // Remove existing quotation marks before applying another option.
-      if (value.startsWith('"') && value.endsWith('"')) {
-        value = value.slice(1, -1);
+    const query = option === 'exact' ? `"${value}"` : `${option}:${value}`;
+    this.onSearchInput(query);
+    this.showSearchOptions = false;
+
+    requestAnimationFrame(() => {
+      const input = this.searchInput?.nativeElement;
+      if (!input || this.searchText !== query) {
+        return;
       }
 
-      const query = option === 'exact'
-        ? `"${value}"`
-        : `${option}:${value}`;
+      if (input.value !== query) {
+        input.value = query;
+      }
 
-      this.onSearchInput(query);
-      this.showQuickSaleSearchOptions = false;
-
-      // Return focus to the search box and position the cursor.
-      requestAnimationFrame(() => {
-        const input = this.searchInput?.nativeElement;
-
-        if (!input) {
-          return;
-        }
-
-        // Ensure the input contains the updated query before positioning the cursor.
-        if (input.value !== query) {
-          input.value = query;
-        }
-
-        input.focus();
-
-        const cursorPosition = option === 'exact'
-          ? query.length - 1
-          : query.length;
-
-        input.setSelectionRange(cursorPosition, cursorPosition);
-      });
-    }
+      input.focus();
+      const cursorPosition = option === 'exact' ? query.length - 1 : query.length;
+      input.setSelectionRange(cursorPosition, cursorPosition);
+    });
+  }
 
   clearSearch(event: MouseEvent): void {
     event.preventDefault();
@@ -159,7 +237,7 @@ readonly searchCategories = [
   }
 
   onSearchFocus(): void {
-    this.showQuickSaleSearchOptions = false;
+    this.showSearchOptions = false;
     this.showSearchCategories = this.showsSearchCategoryDropdown();
   }
 
@@ -318,14 +396,14 @@ readonly searchCategories = [
     if (target && !target.closest('.search-box')) {
       this.showSearchCategories = false;
     }
-    if (target && !target.closest('.quick-sale-search-help')) {
-      this.showQuickSaleSearchOptions = false;
+    if (target && !target.closest('.management-search-help')) {
+      this.showSearchOptions = false;
     }
   }
 
   // Close search assistance when the Escape key is pressed.
   @HostListener('document:keydown.escape')
-  closeQuickSaleSearchOptions(): void {
-    this.showQuickSaleSearchOptions = false;
+  closeSearchOptions(): void {
+    this.showSearchOptions = false;
   }
 }

@@ -37,17 +37,16 @@
     </a>
   }
 
-  <div class="header-search-section" [class.d-none]="isFormPage">
+  <div class="header-search-section" [class.d-none]="isFormPage" [attr.data-search-theme]="searchTheme">
     <div class="d-flex align-items-center gap-2 position-relative">
       <div class="search-box">
-        <i class="bi bi-search search-icon" [class.quick-sale-search-icon]="isQuickSaleHistoryPage"></i>
+        <i class="bi bi-search search-icon"></i>
         <input
           #appSearchInput
           type="text"
           [placeholder]="searchPlaceholder"
           [attr.aria-label]="searchPlaceholder"
           class="form-control"
-          [class.quick-sale-search-input]="isQuickSaleHistoryPage"
           [class.has-clear]="searchText.length > 0"
           [ngModel]="searchText"
           (ngModelChange)="onSearchInput($event)"
@@ -84,129 +83,57 @@
           </div>
         }
       </div>
-        <!-- Quick Sales advanced search assistance -->
-      @if (isQuickSaleHistoryPage) {
-        <div class="quick-sale-search-help">
+      <!-- Shared advanced search assistance for the current management page. -->
+      @if (searchConfig; as config) {
+        <div class="management-search-help">
           <button
             type="button"
-            class="btn btn-link quick-sale-search-filter p-0 fs-4"
-            aria-label="Quick Sales search options"
-            [attr.aria-expanded]="showQuickSaleSearchOptions"
-            (click)="toggleQuickSaleSearchOptions()"
+            class="btn btn-link management-search-filter p-0 fs-4"
+            [attr.aria-label]="config.title + ' search options'"
+            [attr.aria-expanded]="showSearchOptions"
+            (click)="toggleSearchOptions()"
           >
             <i class="bi bi-funnel-fill" aria-hidden="true"></i>
           </button>
 
-          @if (showQuickSaleSearchOptions) {
+          @if (showSearchOptions) {
             <div
               class="dropdown-menu show position-absolute top-100 start-0
-                     w-100 mt-1 p-3 shadow-sm quick-sale-search-options"
+                     w-100 mt-1 p-3 shadow-sm management-search-options"
             >
               <div class="d-flex justify-content-between
                           align-items-center gap-2 mb-2">
-                <span class="fw-bold">Quick Sales Search Options</span>
+                <span class="fw-bold">{{ config.title }} Search Options</span>
 
                 <button
                   type="button"
                   class="btn-close"
                   aria-label="Close search options"
-                  (click)="toggleQuickSaleSearchOptions()"
+                  (click)="toggleSearchOptions()"
                 ></button>
               </div>
 
               <p class="small text-muted mb-3">
                 Regular searches find partial matches across the
-                Quick Sales History table.
+                {{ config.title === 'Quick Sales' ? 'Quick Sales History table' : 'management list' }}.
                 <br><strong>Enter a search value, then if desired select an option to apply its filter.</strong>
               </p>
 
               <div class="d-grid gap-3">
+                @for (option of config.options; track option.key) {
+                  <div>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      (click)="applySearchOption(option.key)"
+                    >
+                      {{ option.label }}
+                    </button>
 
-                <!-- Exact match search -->
-                <div>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-secondary"
-                    (click)="applyQuickSaleSearchOption('exact')"
-                  >
-                    Exact Match
-                  </button>
-
-                  <p class="small mt-1 mb-0">
-                    Match an exact product name, quantity, or amount.
-                  </p>
-
-                  <code>"Eggs"</code>
-                </div>
-
-                <!-- Date column search -->
-                <div>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-secondary"
-                    (click)="applyQuickSaleSearchOption('date')"
-                  >
-                    Date
-                  </button>
-
-                  <p class="small mt-1 mb-0">
-                    Search only the Date column.
-                  </p>
-
-                  <code>date:12/08/26</code>
-                </div>
-
-                <!-- Item Sold column search -->
-                <div>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-secondary"
-                    (click)="applyQuickSaleSearchOption('item')"
-                  >
-                    Item Sold
-                  </button>
-
-                  <p class="small mt-1 mb-0">
-                    Search only the Item Sold column.
-                  </p>
-
-                  <code>item:Eggs</code>
-                </div>
-
-                <!-- Quantity column search -->
-                <div>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-secondary"
-                    (click)="applyQuickSaleSearchOption('qty')"
-                  >
-                    Number Sold
-                  </button>
-
-                  <p class="small mt-1 mb-0">
-                    Search only the Number Sold column.
-                  </p>
-
-                  <code>qty:4</code>
-                </div>
-
-                <!-- Amount column search -->
-                <div>
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-outline-secondary"
-                    (click)="applyQuickSaleSearchOption('amount')"
-                  >
-                    Money Received
-                  </button>
-
-                  <p class="small mt-1 mb-0">
-                    Search only the Money Received column.
-                  </p>
-
-                  <code>amount:20</code>
-                </div>
-
+                    <p class="small mt-1 mb-0">{{ option.description }}</p>
+                    <code>{{ option.example }}</code>
+                  </div>
+                }
               </div>
             </div>
           }
