@@ -30,6 +30,7 @@
 
 .header-search-section {
   flex: 0 1 auto;
+  min-width: 0;
 }
 
 .header-form-back-link {
@@ -67,6 +68,7 @@
 .search-box {
   width: 260px;
   position: relative;
+  min-width: 0;
 }
 
 .search-box input {
@@ -117,6 +119,11 @@
   margin-top: 0.35rem;
   border-radius: 6px;
   border-color: #dee2e6;
+}
+
+/* Keep advanced search assistance within the available search width. */
+.quick-sale-search-options {
+  min-width: 0;
 }
 
 .profile-button {

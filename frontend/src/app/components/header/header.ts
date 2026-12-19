@@ -15,6 +15,7 @@ export class Header implements OnInit, OnDestroy {
   infoMessage = '';
   searchText = '';
   showSearchCategories = false;
+  showQuickSaleSearchOptions = false;
   customerCount: number | null = null;
 readonly searchCategories = [ 
   { label: 'Customers', path: '/customers' },
@@ -49,6 +50,7 @@ readonly searchCategories = [
     this.subscriptions.add(
       this.router.events.subscribe((event) => {
         if (event instanceof NavigationEnd) {
+          this.showQuickSaleSearchOptions = false;
           if (event.urlAfterRedirects.split('?')[0] !== '/login') {
             this.loadCustomerCount();
           } else {
@@ -90,6 +92,59 @@ readonly searchCategories = [
     this.searchService.setQuery(value);
   }
 
+    // Display advanced search assistance only in Quick Sales History.
+    get isQuickSaleHistoryPage(): boolean {
+      return (
+        this.router.url.split('?')[0] === '/quick-sale' &&
+        !this.isQuickSaleFormPage
+      );
+    }
+
+    // Open or close the Quick Sales search assistance panel.
+    toggleQuickSaleSearchOptions(): void {
+      this.showQuickSaleSearchOptions =
+        !this.showQuickSaleSearchOptions;
+    }
+
+    // Apply a selected search expression while preserving the search value.
+    applyQuickSaleSearchOption(
+      option: 'exact' | 'qty' | 'amount'
+    ): void {
+      let value = this.searchText.trim();
+
+      // Remove an existing column-specific search expression.
+      value = value.replace(/^(qty:|amount:)/i, '').trim();
+
+      // Remove existing quotation marks before applying another option.
+      if (value.startsWith('"') && value.endsWith('"')) {
+        value = value.slice(1, -1);
+      }
+
+      const query = option === 'exact'
+        ? `"${value}"`
+        : `${option}:${value}`;
+
+      this.onSearchInput(query);
+      this.showQuickSaleSearchOptions = false;
+
+      // Return focus to the search box and position the cursor.
+      requestAnimationFrame(() => {
+        const input = this.searchInput?.nativeElement;
+
+        if (!input) {
+          return;
+        }
+
+        input.focus();
+
+        const cursorPosition = option === 'exact'
+          ? query.length - 1
+          : query.length;
+
+        input.setSelectionRange(cursorPosition, cursorPosition);
+      });
+    }
+
   clearSearch(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
@@ -99,6 +154,7 @@ readonly searchCategories = [
   }
 
   onSearchFocus(): void {
+    this.showQuickSaleSearchOptions = false;
     this.showSearchCategories = this.showsSearchCategoryDropdown();
   }
 
@@ -231,5 +287,14 @@ readonly searchCategories = [
     if (target && !target.closest('.search-box')) {
       this.showSearchCategories = false;
     }
+    if (target && !target.closest('.quick-sale-search-help')) {
+      this.showQuickSaleSearchOptions = false;
+    }
+  }
+
+  // Close search assistance when the Escape key is pressed.
+  @HostListener('document:keydown.escape')
+  closeQuickSaleSearchOptions(): void {
+    this.showQuickSaleSearchOptions = false;
   }
 }

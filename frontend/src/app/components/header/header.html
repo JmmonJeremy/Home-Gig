@@ -38,48 +38,143 @@
   }
 
   <div class="header-search-section" [class.d-none]="isFormPage">
-    <div class="search-box">
-      <i class="bi bi-search search-icon"></i>
-      <input
-        #appSearchInput
-        type="text"
-        placeholder="Search"
-        class="form-control"
-        [class.has-clear]="searchText.length > 0"
-        [ngModel]="searchText"
-        (ngModelChange)="onSearchInput($event)"
-        (focus)="onSearchFocus()"
-      />
+    <div class="d-flex align-items-center gap-2 position-relative">
+      <div class="search-box">
+        <i class="bi bi-search search-icon"></i>
+        <input
+          #appSearchInput
+          type="text"
+          placeholder="Search"
+          class="form-control"
+          [class.has-clear]="searchText.length > 0"
+          [ngModel]="searchText"
+          (ngModelChange)="onSearchInput($event)"
+          (focus)="onSearchFocus()"
+        />
 
-      @if (searchText.length > 0) {
-        <button
-          type="button"
-          class="search-clear-btn"
-          aria-label="Clear search"
-          (click)="clearSearch($event)"
-        >
-          <i class="bi bi-x-lg" aria-hidden="true"></i>
-        </button>
-      }
+        @if (searchText.length > 0) {
+          <button
+            type="button"
+            class="search-clear-btn"
+            aria-label="Clear search"
+            (click)="clearSearch($event)"
+          >
+            <i class="bi bi-x-lg" aria-hidden="true"></i>
+          </button>
+        }
 
-      @if (showSearchCategories && showsSearchCategoryDropdown()) {
-        <div class="dropdown-menu show search-category-menu">
-          <div class="dropdown-header">Search within</div>
-          @for (category of searchCategories; track category.path) {
-            <button
-              type="button"
-              class="dropdown-item"
-              (click)="selectSearchCategory(category.path)"
+        @if (showSearchCategories && showsSearchCategoryDropdown()) {
+          <div class="dropdown-menu show search-category-menu">
+            <div class="dropdown-header">Search within</div>
+            @for (category of searchCategories; track category.path) {
+              <button
+                type="button"
+                class="dropdown-item"
+                (click)="selectSearchCategory(category.path)"
+              >
+                {{ category.label }}
+
+                @if (category.path === '/customers' && customerCount !== null) {
+                  ({{ customerCount }})
+                }
+              </button>
+            }
+          </div>
+        }
+      </div>
+        <!-- Quick Sales advanced search assistance -->
+      @if (isQuickSaleHistoryPage) {
+        <div class="quick-sale-search-help">
+          <button
+            type="button"
+            class="btn btn-link text-success p-0 fs-4"
+            aria-label="Quick Sales search options"
+            [attr.aria-expanded]="showQuickSaleSearchOptions"
+            (click)="toggleQuickSaleSearchOptions()"
+          >
+            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+          </button>
+
+          @if (showQuickSaleSearchOptions) {
+            <div
+              class="dropdown-menu show position-absolute top-100 start-0
+                     w-100 mt-1 p-3 shadow-sm quick-sale-search-options"
             >
-              {{ category.label }}
+              <div class="d-flex justify-content-between
+                          align-items-center gap-2 mb-2">
+                <span class="fw-bold">Quick Sales Search Options</span>
 
-              @if (category.path === '/customers' && customerCount !== null) {
-                ({{ customerCount }})
-              }
-            </button>
+                <button
+                  type="button"
+                  class="btn-close"
+                  aria-label="Close search options"
+                  (click)="toggleQuickSaleSearchOptions()"
+                ></button>
+              </div>
+
+              <p class="small text-muted mb-3">
+                Regular searches find partial matches across the
+                Quick Sales History table.
+              </p>
+
+              <div class="d-grid gap-3">
+
+                <!-- Exact match search -->
+                <div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="applyQuickSaleSearchOption('exact')"
+                  >
+                    Exact Match
+                  </button>
+
+                  <p class="small mt-1 mb-0">
+                    Match an exact product name, quantity, or amount.
+                  </p>
+
+                  <code>"Eggs"</code>
+                </div>
+
+                <!-- Quantity column search -->
+                <div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="applyQuickSaleSearchOption('qty')"
+                  >
+                    Number Sold
+                  </button>
+
+                  <p class="small mt-1 mb-0">
+                    Search only the Number Sold column.
+                  </p>
+
+                  <code>qty:4</code>
+                </div>
+
+                <!-- Amount column search -->
+                <div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    (click)="applyQuickSaleSearchOption('amount')"
+                  >
+                    Money Received
+                  </button>
+
+                  <p class="small mt-1 mb-0">
+                    Search only the Money Received column.
+                  </p>
+
+                  <code>amount:20</code>
+                </div>
+
+              </div>
+            </div>
           }
         </div>
       }
-    </div>
+    </div>  
   </div>
 </header>
