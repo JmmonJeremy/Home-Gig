@@ -82,6 +82,13 @@
   background-color: #ffffff;
 }
 
+/* Match the Quick Sale button color on the search input. */
+.search-box input.quick-sale-search-input {
+  border-color: #87ceeb;
+  border-width: 2px;
+  outline: 1px solid #17365d;
+}
+
 .search-box input.has-clear {
   padding-right: 38px;
 }
@@ -121,9 +128,28 @@
   border-color: #dee2e6;
 }
 
+/* Match the Quick Sale button colors. */
+.quick-sale-search-filter {
+  color: #87ceeb;
+  -webkit-text-stroke: 1px #17365d;
+}
+
+/* Match the Quick Sale search icon with the filter icon. */
+.search-icon.quick-sale-search-icon {
+  color: #87ceeb;
+  -webkit-text-stroke: 1px #17365d;
+}
+
+.quick-sale-search-filter:hover,
+.quick-sale-search-filter:focus-visible {
+  color: #6bbbdc;
+}
+
 /* Keep advanced search assistance within the available search width. */
 .quick-sale-search-options {
   min-width: 0;
+  border: 2px solid #87ceeb;
+  outline: 1px solid #17365d;
 }
 
 .profile-button {

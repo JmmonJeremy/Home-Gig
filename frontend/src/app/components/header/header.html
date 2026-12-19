@@ -40,13 +40,14 @@
   <div class="header-search-section" [class.d-none]="isFormPage">
     <div class="d-flex align-items-center gap-2 position-relative">
       <div class="search-box">
-        <i class="bi bi-search search-icon"></i>
+        <i class="bi bi-search search-icon" [class.quick-sale-search-icon]="isQuickSaleHistoryPage"></i>
         <input
           #appSearchInput
           type="text"
           [placeholder]="searchPlaceholder"
           [attr.aria-label]="searchPlaceholder"
           class="form-control"
+          [class.quick-sale-search-input]="isQuickSaleHistoryPage"
           [class.has-clear]="searchText.length > 0"
           [ngModel]="searchText"
           (ngModelChange)="onSearchInput($event)"
@@ -88,12 +89,12 @@
         <div class="quick-sale-search-help">
           <button
             type="button"
-            class="btn btn-link text-success p-0 fs-4"
+            class="btn btn-link quick-sale-search-filter p-0 fs-4"
             aria-label="Quick Sales search options"
             [attr.aria-expanded]="showQuickSaleSearchOptions"
             (click)="toggleQuickSaleSearchOptions()"
           >
-            <i class="bi bi-info-circle-fill" aria-hidden="true"></i>
+            <i class="bi bi-funnel-fill" aria-hidden="true"></i>
           </button>
 
           @if (showQuickSaleSearchOptions) {
@@ -116,6 +117,7 @@
               <p class="small text-muted mb-3">
                 Regular searches find partial matches across the
                 Quick Sales History table.
+                <br><strong>Enter a search value, then if desired select an option to apply its filter.</strong>
               </p>
 
               <div class="d-grid gap-3">
